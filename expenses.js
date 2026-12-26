@@ -30,8 +30,13 @@ const ExpenseBook = (() => {
     totals.set('Fuel', fuelTotal);
     book.items.forEach(e => totals.set(e.category, (totals.get(e.category) || 0) + e.amount));
     el('groups').innerHTML = [...totals].map(([c,n]) => '<div class="exp-group"><span>'+escape(c)+'</span><strong>'+money(n)+'</strong></div>').join('');
-    const rows = book.items.map(e => '<div class="exp-entry"><div><strong>'+escape(e.merchant)+'</strong><small>'+escape(e.category)+' · '+escape(e.date)+(e.litres != null ? ' · '+escape(e.litres)+' L' : '')+'</small></div><div><strong>'+money(e.amount)+'</strong><button type="button" data-edit="'+escape(e.id)+'">Edit</button></div></div>');
-    const linked = logs.filter(l => Number.isFinite(l.amount)).map(l =>
+    const filter = el('filter'), selected = filter.value;
+    filter.innerHTML = '<option value="">All categories</option>' + book.categories.map(c =>
+      '<option value="'+escape(c)+'">'+escape(c)+'</option>').join('');
+    if (book.categories.includes(selected)) filter.value = selected;
+    const chosen = filter.value;
+    const rows = book.items.filter(e => !chosen || e.category === chosen).map(e => '<div class="exp-entry"><div><strong>'+escape(e.merchant)+'</strong><small>'+escape(e.category)+' · '+escape(e.date)+(e.litres != null ? ' · '+escape(e.litres)+' L' : '')+'</small></div><div><strong>'+money(e.amount)+'</strong><button type="button" data-edit="'+escape(e.id)+'">Edit</button></div></div>');
+    const linked = logs.filter(l => Number.isFinite(l.amount) && (!chosen || chosen === 'Fuel')).map(l =>
       '<div class="exp-entry"><div><strong>'+escape(l.location)+'</strong><small>Fuel · '+escape(l.date)+' · Fuel log</small></div><div><strong>'+money(l.amount)+'</strong><button type="button" data-fuel="'+escape(l.id)+'">Edit log</button></div></div>');
     el('items').innerHTML = [...rows,...linked].join('') || '<p class="exp-hint">No extra expenses yet. Fuel logs appear in your totals automatically.</p>';
     el('items').querySelectorAll('[data-fuel]').forEach(b => b.onclick = () => {
@@ -71,7 +76,7 @@ const ExpenseBook = (() => {
     categories(match || name);
     el('custom').hidden = true; el('custom-name').value = ''; el('message').textContent = '';
   }
-  function save(ev) {
+  async function save(ev) {
     ev.preventDefault();
     const amount = Number(el('amount').value), category = el('category').value;
     if (!Number.isFinite(amount) || amount <= 0 || !el('merchant').value.trim() || !el('date').value) return;
@@ -79,7 +84,7 @@ const ExpenseBook = (() => {
     const rate = category === 'Fuel' && el('rate').value ? Number(el('rate').value) : null;
     if ((litres != null && litres <= 0) || (rate != null && rate <= 0)) { el('message').textContent = 'Fuel quantities must be positive.'; return; }
     if (litres && rate && Math.abs(litres * rate - amount) > 0.05 &&
-        !confirm('Litres × price differs from the total. Save the receipt total anyway?')) return;
+        !(await showConfirmModal({title:'Check fuel total',message:'Litres × price differs from the total. Save the receipt total anyway?',confirmText:'SAVE TOTAL',danger:false}))) return;
     const b = read();
     const entry = {id: editing || (Date.now()+'-'+Math.random().toString(36).slice(2)), date:el('date').value,
       merchant:el('merchant').value.trim(), amount:Math.round(amount*100)/100, category, litres, rate, notes:el('notes').value.trim()};
@@ -87,8 +92,8 @@ const ExpenseBook = (() => {
     if (i < 0) b.items.push(entry); else b.items[i] = entry;
     write(b); currentSummary = null; close(); render(); renderBudgetBar(); showToast('Expense saved');
   }
-  function remove() {
-    if (!editing || !confirm('Delete this expense?')) return;
+  async function remove() {
+    if (!editing || !(await showConfirmModal({title:'Delete expense?',message:'This expense will be removed from the trip.',confirmText:'DELETE'}))) return;
     const b = read(); b.items = b.items.filter(x => x.id !== editing); write(b);
     currentSummary = null; close(); render(); renderBudgetBar(); showToast('Expense deleted');
   }
@@ -159,6 +164,7 @@ const ExpenseBook = (() => {
     win.document.close(); win.focus(); win.print();
   }
   function init() {
+    el('filter').onchange = render;
     el('manual').onclick = () => { el('status').textContent=''; open(); };
     el('camera').onclick = () => el('scan').click();
     el('scan').onchange = e => scan(e.target.files[0]);

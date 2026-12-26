@@ -962,7 +962,6 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
   </div>
   <span class="offline-badge" id="offlineBadge" aria-hidden="true">●</span>
   <button class="veh-badge car" id="vehBadge" onclick="showVehModal()" aria-label="Active vehicle — open vehicle settings">🚗 CAR</button>
-  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">☀ LIGHT</button>
   <div style="text-align:right">
     <div class="header-count" id="headerCount">0 ENTRIES</div>
     <div id="savedAt" style="font-size:7px;color:var(--text-meta);letter-spacing:1px;margin-top:3px;font-family:var(--font)"></div>
@@ -972,14 +971,30 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="tabs" role="tablist" aria-label="Sections">
-  <button class="tab-btn active" onclick="switchTab('log')" id="tab-log" role="tab" aria-selected="true" aria-controls="content-log"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11v13H4z M7 4h11v13 M7 11h5 M7 15h5"/></svg><span>Log</span></button>
-  <button class="tab-btn" onclick="switchTab('expenses')" id="tab-expenses" role="tab" aria-selected="false" aria-controls="content-expenses"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6"/></svg><span>Expenses</span></button>
-  <button class="tab-btn" onclick="switchTab('entries')" id="tab-entries" role="tab" aria-selected="false" aria-controls="content-entries"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12 M8 12h12 M8 18h12 M4 6h1 M4 12h1 M4 18h1"/></svg><span>History</span></button>
-  <button class="tab-btn" onclick="switchTab('summary')" id="tab-summary" role="tab" aria-selected="false" aria-controls="content-summary"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16 M7 16v-5 M12 16V5 M17 16V8"/></svg><span>Summary</span></button>
-  <button class="tab-btn" onclick="switchTab('settings')" id="tab-settings" role="tab" aria-selected="false" aria-controls="content-settings" aria-label="Settings"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2</svg><span>Settings</span></button>
+<button class="tab-btn active" onclick="switchTab('home')" id="tab-home" role="tab" aria-selected="true" aria-controls="content-home"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7 M6 9v11h12V9 M10 20v-7h4v7"/></svg><span>Home</span></button>
+<button class="tab-btn" onclick="switchTab('log')" id="tab-log" role="tab" aria-selected="false" aria-controls="content-log"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11v13H4z M7 4h11v13 M7 11h5 M7 15h5"/></svg><span>Log</span></button>
+<button class="tab-btn" onclick="switchTab('expenses')" id="tab-expenses" role="tab" aria-selected="false" aria-controls="content-expenses"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6"/></svg><span>Expenses</span></button>
+<button class="tab-btn" onclick="switchTab('settings')" id="tab-settings" role="tab" aria-selected="false" aria-controls="content-settings" aria-label="Settings"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2</svg><span>Settings</span></button>
 </div>
 
 <div class="content" id="mainContent" tabindex="-1">
+<div id="live-banner" class="live-banner" hidden><span id="live-banner-text"></span><button type="button" onclick="document.getElementById('live-dialog').showModal()">Session</button></div>
+<div class="tab-content active" id="content-home" role="tabpanel" aria-labelledby="tab-home">
+ <section class="trip-overview" aria-label="Current trip summary">
+  <div class="overview-top"><div><h1 class="overview-title" id="homeGreeting">Hello</h1><div class="overview-kicker" id="overviewName">Trip</div><p class="overview-sub">Your trip summary</p></div>
+  <button class="overview-link" onclick="switchTab('settings')">Trip settings</button></div>
+  <div class="overview-stats"><div class="overview-stat"><small>Total spent</small><strong id="overviewSpent">$0.00</strong></div>
+  <div class="overview-stat"><small id="overviewLeftLabel">Budget remaining</small><strong id="overviewLeft">Set a budget</strong></div></div>
+  <div class="overview-track" id="overviewTrack" hidden><div class="overview-fill" id="overviewFill"></div></div>
+  <div class="overview-actions"><button class="overview-primary" onclick="openTripExpenses(true)">Scan receipt</button>
+  <button onclick="openTripExpenses(false)">Add expense</button><button onclick="switchTab('log')">Log fuel</button>
+  <button id="live-open" type="button">Share trip</button></div>
+ </section>
+ <section class="home-card"><h2>Spending by category</h2><div id="homeCategories"></div></section>
+ <section class="home-card"><div class="overview-top"><h2>Recent expenses</h2><button class="overview-link" onclick="switchTab('expenses')">View all</button></div><div id="homeRecent"></div></section>
+ <div class="overview-actions"><button onclick="switchTab('summary')">Fuel insights</button></div>
+</div>
+
 <style>
 .exp-panel{max-width:760px;margin:auto;padding:4px 0 24px}
 .exp-panel [hidden]{display:none!important}
@@ -1004,7 +1019,7 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
 <div class="tab-content" id="content-expenses" role="tabpanel" aria-labelledby="tab-expenses">
  <div class="exp-panel">
   <h2>Trip expenses</h2><p class="exp-hint">Trip · <strong id="exp-trip"></strong></p>
-  <div class="exp-stats">
+  <div class="exp-stats" hidden>
    <div class="exp-tile"><small>Total spent</small><strong id="exp-spent"></strong></div>
    <div class="exp-tile"><small>Budget remaining</small><strong id="exp-left"></strong></div>
   </div>
@@ -1040,8 +1055,10 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
     </div>
    </form>
   </div>
-  <div class="exp-box"><h3>Spending by category</h3><div id="exp-groups"></div></div>
-  <div class="exp-box"><h3>Expenses</h3><div id="exp-items"></div></div>
+  <div hidden><div id="exp-groups"></div></div>
+  <div class="exp-box"><h3>Expense activity</h3>
+  <label for="exp-filter">Filter by category</label><select id="exp-filter"><option value="">All categories</option></select>
+  <div id="exp-items"></div></div>
   <div class="exp-box"><h3>Trip report</h3><p class="exp-hint">Includes fuel logs and expenses for this trip.</p>
    <div class="exp-actions"><button type="button" id="exp-xlsx">Export Excel</button><button type="button" id="exp-csv">Export CSV</button><button type="button" id="exp-pdf">Print / Save PDF</button></div>
   </div>
@@ -1050,17 +1067,9 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
 
 
   <!-- LOG TAB -->
-  <div class="tab-content active" id="content-log" role="tabpanel" aria-labelledby="tab-log">
-<section class="trip-overview" aria-label="Current trip overview">
-  <div class="overview-top"><div><div class="overview-kicker">Current trip</div><h1 class="overview-title" id="overviewName">Trip</h1><p class="overview-sub">Your trip at a glance</p></div>
-  <button class="overview-link" onclick="switchTab('settings')">Trip settings</button></div>
-  <div class="overview-stats"><div class="overview-stat"><small>Total spent</small><strong id="overviewSpent">$0.00</strong></div>
-  <div class="overview-stat"><small id="overviewLeftLabel">Budget remaining</small><strong id="overviewLeft">Set a budget</strong></div></div>
-  <div class="overview-track" id="overviewTrack" hidden><div class="overview-fill" id="overviewFill"></div></div>
-  <div class="overview-actions"><button class="overview-primary" onclick="openTripExpenses(true)">Scan receipt</button>
-  <button onclick="openTripExpenses(false)">Add expense</button></div>
-</section>
-<div class="log-form-card"><div class="section-intro"><h2>Fuel log</h2><p>Record a fill-up or a stop on your trip.</p></div>
+  <div class="tab-content" id="content-log" role="tabpanel" aria-labelledby="tab-log">
+
+<div class="log-form-card"><div class="overview-actions history-link"><button onclick="switchTab('entries')">Fuel log history</button></div><div class="section-intro"><h2>Fuel log</h2><p>Record a fill-up or a stop on your trip.</p></div>
 
     <!-- Stale trip reminder -->
     <div class="tank-prompt" id="staleBanner" style="margin-bottom:16px">
@@ -1260,6 +1269,8 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
           </select>
         </div>
 
+        <label class="field-label" for="rng-distance">DRIVING DISTANCE (KM)</label>
+        <input type="number" id="rng-distance" min="0.1" step="any" inputmode="decimal" placeholder="Enter distance from your map">
         <button class="btn-fill-form" onclick="calculateRange()" style="background:var(--accent-dim);color:var(--text)">CALCULATE RANGE ▸</button>
 
         <!-- Results -->
@@ -1302,7 +1313,7 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
   </div>
 
   <!-- ENTRIES TAB -->
-  <div class="tab-content" id="content-entries" role="tabpanel" aria-labelledby="tab-entries">
+  <div class="tab-content" id="content-entries" role="tabpanel" aria-label="Fuel log history">
     <!-- Budget progress bar -->
     <div class="budget-bar-wrap" id="budgetBar">
       <div class="budget-bar-header">
@@ -1375,7 +1386,8 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
   </div><!-- /content-entries -->
 
   <!-- SUMMARY TAB -->
-  <div class="tab-content" id="content-summary" role="tabpanel" aria-labelledby="tab-summary">
+  <div class="tab-content" id="content-summary" role="tabpanel" aria-label="Fuel insights">
+    <button class="overview-link" onclick="switchTab('home')">← Home</button>
     <div id="summaryContent">
       <div class="empty">NO SUMMARY YET<br><br>
         <button class="btn-orange-outline" style="margin-top:12px" onclick="computeSummary()">GENERATE ▸</button>
@@ -1385,96 +1397,6 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
 
   <!-- SETTINGS TAB -->
   <div class="tab-content" id="content-settings" role="tabpanel" aria-labelledby="tab-settings">
-
-    <!-- API Management -->
-    <div class="sec-head">API SERVICES</div>
-
-    <!-- Nominatim -->
-    <div class="api-card">
-      <div class="api-card-header">
-        <div class="api-card-info">
-          <div class="api-card-name">NOMINATIM</div>
-          <div class="api-card-desc">Address autocomplete — powered by OpenStreetMap</div>
-        </div>
-        <div class="api-status-badge free">✓ FREE</div>
-        <button class="api-info-btn" onclick="toggleApiInfo('info-nominatim')">ℹ</button>
-      </div>
-      <div class="api-info-box" id="info-nominatim">
-        Nominatim is OpenStreetMap's free geocoding service — no key, no account, no cost ever. It converts addresses you type into coordinates so the route calculator can work. Used by Apple Maps, Facebook and hundreds of other apps. Limited to 1 request per second which is plenty for personal use.
-      </div>
-    </div>
-
-    <!-- Google Maps -->
-    <div class="api-card" style="margin-top:10px">
-      <div class="api-card-header">
-        <div class="api-card-info">
-          <div class="api-card-name">GOOGLE MAPS</div>
-          <div class="api-card-desc">Route distance + driving calculations</div>
-        </div>
-        <div class="api-status-badge" id="gmaps-status-badge">NOT SET</div>
-        <button class="api-info-btn" onclick="toggleApiInfo('info-gmaps')">ℹ</button>
-      </div>
-      <div class="api-info-box" id="info-gmaps">
-        <strong style="color:var(--accent)">What it does:</strong> Calculates driving distance and route between two locations.<br><br>
-        <strong style="color:var(--accent)">APIs to enable in Google Cloud Console:</strong><br>
-        1. Go to <strong>console.cloud.google.com</strong><br>
-        2. Select your project → <strong>APIs &amp; Services → Library</strong><br>
-        3. Search and enable <strong>Routes API</strong> ← for route distance<br>
-        4. Search and enable <strong>Geocoding API</strong> ← for address → coordinates<br>
-        5. Go to <strong>Credentials → Create API Key</strong><br>
-        6. Copy and paste below<br><br>
-        <strong style="color:var(--accent)">⚠ NOT needed (don't enable these):</strong><br>
-        — Places API (needs billing, replaced by Nominatim)<br>
-        — Distance Matrix API (legacy, Routes API does this better)<br>
-        — Maps JavaScript API (not used)<br><br>
-        <span style="color:var(--text-meta);font-size:9px">Requires billing enabled on your Google Cloud project. Free trial gives $300 credit. Personal use stays well within free monthly limits.</span>
-      </div>
-      <div id="gmaps-key-input" style="margin-top:10px">
-        <div class="api-key-row">
-          <input type="password" id="apiKeyInput" placeholder="AIza..." style="flex:1;font-size:12px">
-          <button class="btn-small-blue" onclick="saveApiKey()">SAVE ▸</button>
-        </div>
-        <div class="api-key-status" id="apiKeyStatus"></div>
-      </div>
-      <div id="gmaps-key-saved" style="display:none;margin-top:10px">
-        <div style="display:flex;align-items:center;gap:10px">
-          <span style="color:var(--green);font-size:10px;letter-spacing:1px;flex:1">✓ ACTIVE</span>
-          <button class="btn-secondary" onclick="clearApiKey()" style="font-size:9px;padding:6px 10px">CHANGE</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- PetrolSpy -->
-    <div class="api-card" style="margin-top:10px">
-      <div class="api-card-header">
-        <div class="api-card-info">
-          <div class="api-card-name">PETROLSPY</div>
-          <div class="api-card-desc">Live fuel prices — cheapest station on route</div>
-        </div>
-        <div class="api-status-badge pending" id="petrolspy-status-badge">PENDING</div>
-        <button class="api-info-btn" onclick="toggleApiInfo('info-petrolspy')">ℹ</button>
-      </div>
-      <div class="api-info-box" id="info-petrolspy">
-        <strong style="color:var(--accent)">What it does:</strong> Shows live individual station prices along your planned route so you can pick the cheapest fill-up spot.<br><br>
-        <strong style="color:var(--accent)">How to get a key:</strong><br>
-        PetrolSpy doesn't have a public API — you need to contact them directly to request access.<br><br>
-        Email: <strong>petrolspy@pineconesoft.com</strong><br><br>
-        Mention you're building a personal non-commercial app and ask for a non-expiring personal API key. Once you have it, paste it below.
-      </div>
-      <div id="petrolspy-key-input" style="margin-top:10px">
-        <div class="api-key-row">
-          <input type="password" id="petrolspyKeyInput" placeholder="Paste key when received…" style="flex:1;font-size:12px">
-          <button class="btn-small-blue" onclick="savePetrolSpyKey()">SAVE ▸</button>
-        </div>
-        <div class="api-key-status" id="petrolspyKeyStatus"></div>
-      </div>
-      <div id="petrolspy-key-saved" style="display:none;margin-top:10px">
-        <div style="display:flex;align-items:center;gap:10px">
-          <span style="color:var(--green);font-size:10px;letter-spacing:1px;flex:1">✓ ACTIVE</span>
-          <button class="btn-secondary" onclick="clearPetrolSpyKey()" style="font-size:9px;padding:6px 10px">CHANGE</button>
-        </div>
-      </div>
-    </div>
 
     <!-- My Vehicles -->
     <div class="sec-head" style="margin-top:24px">MY VEHICLES</div>
@@ -1700,8 +1622,10 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
         </label>
       </div>
 
+      <label class="field-label" for="est-distance">TOTAL DRIVING DISTANCE (KM)</label>
+      <input type="number" id="est-distance" min="0.1" step="any" inputmode="decimal" placeholder="Enter total route distance">
       <button type="button" class="btn-primary" style="width:100%;margin-top:14px" onclick="calculateTripBudget()">CALCULATE RECOMMENDED BUDGET</button>
-      <div style="font-size:8px;color:var(--text-meta);letter-spacing:1px;margin-top:6px;text-align:center">Needs a Google Maps API key (Settings → API Keys) for routing.</div>
+      <div style="font-size:8px;color:var(--text-meta);letter-spacing:1px;margin-top:6px;text-align:center">Enter the route distance from your maps app to estimate fuel costs.</div>
 
       <div id="estimatorResult" style="display:none;margin-top:14px">
         <div class="big-grid-3">
@@ -1756,13 +1680,6 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
   <span>New version available</span>
   <button class="undo-btn" onclick="window.location.reload()">REFRESH</button>
 </div>
-
-<!-- Floating API badge -->
-<button class="api-float-badge" id="apiFloatBadge" onclick="switchTab('settings');window.scrollTo({top:0,behavior:'smooth'})">
-  <span class="api-float-dot"></span>
-  <span id="apiFloatText">API KEY NEEDED</span>
-  <span style="opacity:0.6;font-size:10px">▸</span>
-</button>
 
 <script>
 // ══════════════════════════════════════════════════════════════════════
@@ -2844,159 +2761,20 @@ function updateRangeL100Display() {
   }
 }
 
-// ── API Key ──────────────────────────────────────────────────────────
-function getApiKey() {
-  return appStorage.getItem('fuellog_gmaps_key') || '';
-}
-
-function saveApiKey() {
-  const key = document.getElementById('apiKeyInput').value.trim();
-  if (!key) { setApiKeyStatus('No key entered.', false); return; }
-  setApiKeyStatus('Validating…', null);
-  validateApiKey(key).then(valid => {
-    if (valid) {
-      appStorage.setItem('fuellog_gmaps_key', key);
-      appStorage.removeItem('fuellog_gmaps_invalid');
-      document.getElementById('apiKeyInput').value = '';
-      renderApiKeyUI(true);
-      loadGoogleMaps(key);
-    } else {
-      setApiKeyStatus('Key invalid or missing permissions. Check billing + Places/Distance Matrix APIs are enabled.', false);
-    }
-  });
-}
-
-function clearApiKey() {
-  appStorage.removeItem('fuellog_gmaps_key');
-  renderApiKeyUI(false);
-}
-
-function renderApiKeyUI(hasKey) {
-  const inputDiv = document.getElementById('gmaps-key-input');
-  const savedDiv = document.getElementById('gmaps-key-saved');
-  const badge = document.getElementById('gmaps-status-badge');
-  if (inputDiv) inputDiv.style.display = hasKey ? 'none' : 'block';
-  if (savedDiv) savedDiv.style.display = hasKey ? 'block' : 'none';
-  if (badge) {
-    badge.className = 'api-status-badge ' + (hasKey ? 'active' : '');
-    badge.textContent = hasKey ? '✓ ACTIVE' : 'NOT SET';
-  }
-  if (hasKey) setApiKeyStatus('', null);
-  updateApiFloatBadge(hasKey);
-}
-
-function updateApiFloatBadge(hasKey, expired) {
-  const badge = document.getElementById('apiFloatBadge');
-  const text = document.getElementById('apiFloatText');
-  if (!badge) return;
-  if (hasKey) {
-    badge.classList.remove('show');
-  } else {
-    text.textContent = expired ? 'API EXPIRED' : 'API KEY NEEDED';
-    badge.classList.add('show');
-  }
-}
-
-function setApiKeyStatus(msg, ok) {
-  const el = document.getElementById('apiKeyStatus');
-  if (!el) return;
-  el.textContent = msg;
-  el.className = 'api-key-status ' + (ok === true ? 'ok' : ok === false ? 'err' : '');
-}
-
-async function validateApiKey(key) {
-  try {
-    const url = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=Sydney&key=${key}`;
-    const r = await fetch(url);
-    const d = await r.json();
-    return d.status === 'OK' || d.status === 'ZERO_RESULTS';
-  } catch(e) { return false; }
-}
-
-function loadGoogleMaps(key) {
-  // Routes API and Geocoding API are REST APIs — no JS SDK needed
-  // Just validate the key works
-  validateApiKey(key).then(valid => {
-    if (!valid) {
-      appStorage.setItem('fuellog_gmaps_invalid', '1');
-      renderApiKeyUI(false);
-      updateApiFloatBadge(false, true);
-      setApiKeyStatus('API key error — check Routes + Geocoding APIs are enabled.', false);
-    }
-  });
-}
-
-// ── API info toggle ───────────────────────────────────────────────────
-function toggleApiInfo(id) {
-  const box = document.getElementById(id);
-  if (box) box.classList.toggle('open');
-}
-
-// ── PetrolSpy key ─────────────────────────────────────────────────────
-function savePetrolSpyKey() {
-  const key = document.getElementById('petrolspyKeyInput').value.trim();
-  if (!key) return;
-  appStorage.setItem('fuellog_petrolspy_key', key);
-  renderPetrolSpyKeyUI(true);
-  showToast('PetrolSpy key saved ✓');
-}
-
-function clearPetrolSpyKey() {
-  appStorage.removeItem('fuellog_petrolspy_key');
-  renderPetrolSpyKeyUI(false);
-}
-
-function getPetrolSpyKey() {
-  return appStorage.getItem('fuellog_petrolspy_key') || '';
-}
-
-function renderPetrolSpyKeyUI(hasKey) {
-  const inputDiv = document.getElementById('petrolspy-key-input');
-  const savedDiv = document.getElementById('petrolspy-key-saved');
-  const badge = document.getElementById('petrolspy-status-badge');
-  if (inputDiv) inputDiv.style.display = hasKey ? 'none' : 'block';
-  if (savedDiv) savedDiv.style.display = hasKey ? 'block' : 'none';
-  if (badge) {
-    badge.className = 'api-status-badge ' + (hasKey ? 'active' : 'pending');
-    badge.textContent = hasKey ? '✓ ACTIVE' : 'PENDING';
-  }
-}
-
-// ── Nominatim Autocomplete (free, no key) ─────────────────────────────
-let nominatimTimer = null;
-
 function onAcInput(inputId, dropdownId) {
-  const val = document.getElementById(inputId).value.trim();
-  const dd = document.getElementById(dropdownId);
-  if (!val || val.length < 3) { dd.classList.remove('show'); dd.innerHTML = ''; return; }
-
-  // Debounce — Nominatim requests max 1/sec
-  clearTimeout(nominatimTimer);
-  nominatimTimer = setTimeout(() => fetchNominatim(val, inputId, dropdownId), 400);
-}
-
-async function fetchNominatim(query, inputId, dropdownId) {
-  const dd = document.getElementById(dropdownId);
-  try {
-    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&countrycodes=au&limit=5&addressdetails=1`;
-    const r = await fetch(url, { headers: { 'Accept-Language': 'en-AU' } });
-    const results = await r.json();
-    dd.innerHTML = '';
-    if (!results || results.length === 0) { dd.classList.remove('show'); return; }
-    results.forEach(p => {
-      const label = p.display_name.split(',').slice(0, 3).join(',');
-      const item = document.createElement('div');
-      item.className = 'ac-item';
-      item.textContent = label;
-      item.onmousedown = () => {
-        document.getElementById(inputId).value = label;
-        dd.classList.remove('show');
-        dd.innerHTML = '';
-      };
-      dd.appendChild(item);
-    });
-    dd.classList.add('show');
-  } catch(e) { dd.classList.remove('show'); }
+  const input = document.getElementById(inputId), dd = document.getElementById(dropdownId);
+  if (!input || !dd) return;
+  const query = input.value.trim().toLowerCase();
+  const places = [...new Set(logs.map(l => l.location).filter(Boolean))]
+    .filter(p => query && p.toLowerCase().includes(query)).slice(0,5);
+  dd.replaceChildren();
+  places.forEach(place => {
+    const item = document.createElement('button');
+    item.type = 'button'; item.className = 'ac-item'; item.textContent = place;
+    item.onclick = () => { input.value = place; dd.classList.remove('show'); };
+    dd.appendChild(item);
+  });
+  dd.classList.toggle('show', places.length > 0);
 }
 
 function delayCloseAc(dropdownId) {
@@ -3248,32 +3026,9 @@ async function calculateRange() {
     if (fuelLogs.length > 0) rate = fuelLogs[fuelLogs.length - 1].ratePerL;
   }
 
-  const key = getApiKey();
-  if (!key) {
-    showToast('Add Google Maps API key in Settings first.', false);
-    return;
-  }
-
-  showToast('Calculating route…');
-
-  // Step 1: Geocode both locations via Geocoding API
-  const [fromCoords, toCoords] = await Promise.all([
-    geocodeAddress(from, key),
-    geocodeAddress(to, key)
-  ]);
-
-  if (!fromCoords || !toCoords) {
-    showToast('Could not find one of those locations. Try a more specific address.', false);
-    return;
-  }
-
-  // Step 2: Get route distance via Routes API
-  const distKm = await getRouteDistance(fromCoords, toCoords, key);
-
-  if (distKm === null) {
-    showToast('Could not calculate route. Check your Google API key has Routes API enabled.', false);
-    return;
-  }
+  const distKm = Number(document.getElementById('rng-distance').value);
+  if (!Number.isFinite(distKm) || distKm <= 0) { showToast('Enter the driving distance in kilometres.', false); return; }
+  const fromCoords = null, toCoords = null;
 
   const fuelNeeded = (distKm / 100) * l100;
   const totalFuel = fuelNeeded + reserve;
@@ -3289,47 +3044,7 @@ async function calculateRange() {
     `${l100.toFixed(1)} L/100km · ${reserve}L reserve` + (rate ? ` · $${rate.toFixed(3)}/L` : '');
 
   document.getElementById('rangeResultBox').classList.add('show');
-  showToast('Route calculated ✓');
-}
-
-async function geocodeAddress(address, key) {
-  try {
-    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&region=au&key=${key}`;
-    const r = await fetch(url);
-    const d = await r.json();
-    if (d.status === 'OK' && d.results.length > 0) {
-      const loc = d.results[0].geometry.location;
-      return { lat: loc.lat, lng: loc.lng };
-    }
-    return null;
-  } catch(e) { return null; }
-}
-
-async function getRouteDistance(from, to, key) {
-  try {
-    const url = `https://routes.googleapis.com/directions/v2:computeRoutes`;
-    const body = {
-      origin: { location: { latLng: { latitude: from.lat, longitude: from.lng } } },
-      destination: { location: { latLng: { latitude: to.lat, longitude: to.lng } } },
-      travelMode: 'DRIVE',
-      routingPreference: 'TRAFFIC_UNAWARE',
-      computeAlternativeRoutes: false,
-    };
-    const r = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Goog-Api-Key': key,
-        'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration',
-      },
-      body: JSON.stringify(body)
-    });
-    const d = await r.json();
-    if (d.routes && d.routes.length > 0) {
-      return d.routes[0].distanceMeters / 1000;
-    }
-    return null;
-  } catch(e) { return null; }
+  showToast('Fuel estimate ready');
 }
 
 // ── Route Map (Leaflet, lazy-loaded) ────────────────────────────────
@@ -4144,7 +3859,7 @@ function renderAll() {
 
 function renderHeader() {
   document.getElementById('headerCount').textContent = logs.length + ' ENTRIES';
-  document.getElementById('tab-entries').setAttribute('aria-label', 'Fuel history, ' + logs.length + ' entries');
+  if (window.renderTripOverview) window.renderTripOverview();
   const trip = getActiveTrip();
   const nameEl = document.getElementById('headerTripName');
   if (nameEl) nameEl.textContent = trip ? trip.name : 'Trip log';
@@ -5539,25 +5254,13 @@ async function calculateTripBudget() {
   const wrap = document.getElementById('estimatorStops');
   const stops = Array.from(wrap.querySelectorAll('input')).map(i => i.value.trim()).filter(Boolean);
   if (stops.length < 2) { showToast('Enter at least a start and destination.', false); return; }
-  const key = getApiKey();
-  if (!key) { showToast('Add a Google Maps API key in Settings first.', false); return; }
+  const totalKm = Number(document.getElementById('est-distance').value);
+  if (!Number.isFinite(totalKm) || totalKm <= 0) { showToast('Enter the total driving distance in kilometres.', false); return; }
   const towing = document.getElementById('estimatorTowing').checked;
   const l100 = getL100ForMode(towing ? 'caravan' : 'car');
-  if (!l100) { showToast('Set your vehicle consumption figures in MY VEHICLES first.', false); return; }
-
-  showToast('Calculating route…');
+  if (!l100) { showToast('Set your vehicle consumption figures in My Vehicles first.', false); return; }
+  const coordsList = [];
   try {
-    const coordsList = await Promise.all(stops.map(s => geocodeAddress(s, key)));
-    const badIdx = coordsList.findIndex(c => !c);
-    if (badIdx !== -1) { showToast(`Could not find "${stops[badIdx]}".`, false); return; }
-
-    let totalKm = 0;
-    for (let i = 0; i < coordsList.length - 1; i++) {
-      const legKm = await getRouteDistance(coordsList[i], coordsList[i + 1], key);
-      if (legKm === null) { showToast(`Could not route ${stops[i]} → ${stops[i+1]}.`, false); return; }
-      totalKm += legKm;
-    }
-
     const litres = (totalKm / 100) * l100;
     const fuelLogsAll = logs.filter(l => l.ratePerL != null);
     const rate = fuelLogsAll.length ? fuelLogsAll[fuelLogsAll.length - 1].ratePerL : 2.0;
@@ -5571,7 +5274,7 @@ async function calculateTripBudget() {
     showToast('Budget estimate ready ✓');
     haptic('light');
   } catch(e) {
-    showToast('Estimate failed — check your connection and API key.', false);
+    showToast('Could not calculate the estimate. Check your inputs.', false);
   }
 }
 
@@ -5984,11 +5687,17 @@ function clearSummaryStale() {
 
 // ── Tabs ─────────────────────────────────────────────────────────────
 function switchTab(name) {
-  ['log','entries','expenses','summary','settings'].forEach(t => {
-    document.getElementById('tab-' + t).classList.toggle('active', t === name);
-    document.getElementById('tab-' + t).setAttribute('aria-selected', t === name ? 'true' : 'false');
-    document.getElementById('content-' + t).classList.toggle('active', t === name);
+  const navName = name === 'summary' ? 'home' : name === 'entries' ? 'log' : name;
+  ['home','log','entries','expenses','summary','settings'].forEach(t => {
+    const tab = document.getElementById('tab-' + t);
+    if (tab) {
+      tab.classList.toggle('active', t === navName);
+      tab.setAttribute('aria-selected', t === navName ? 'true' : 'false');
+    }
+    document.getElementById('content-' + t)?.classList.toggle('active', t === name);
   });
+  if (name === 'home' && window.renderTripOverview) window.renderTripOverview();
+  window.scrollTo(0, 0);
   if (name === 'expenses' && typeof ExpenseBook !== 'undefined') { ExpenseBook.close(); ExpenseBook.render(); }
   if (name === 'log') { checkStaleTrip(); renderVehicleFormSelect(); }
   if (name === 'entries') { renderEntries(); renderBudgetBar(); }
@@ -6002,9 +5711,7 @@ function switchTab(name) {
     renderVehiclesList();
     renderVehicleFormSelect();
     renderEstimatorStops(false);
-    renderPetrolSpyKeyUI(!!getPetrolSpyKey());
     loadBudgetSettings();
-    renderApiKeyUI(!!getApiKey());
     renderTrashList();
   }
 }
@@ -6039,7 +5746,6 @@ function showToast(msg, ok = true) {
   renderEstimatorStops(false);
   updateRangeL100Display();
   updateConnectivityBadge();
-  renderPetrolSpyKeyUI(!!getPetrolSpyKey());
   checkShowTankPrompt();
   loadBudgetSettings();
   renderBudgetBar();
@@ -6058,22 +5764,6 @@ function showToast(msg, ok = true) {
     }
   });
 
-  // API key
-  const key = getApiKey();
-  const invalid = appStorage.getItem('fuellog_gmaps_invalid');
-  if (key && !invalid) {
-    renderApiKeyUI(true);
-    loadGoogleMaps(key);
-  } else {
-    renderApiKeyUI(false);
-    if (invalid) {
-      updateApiFloatBadge(false, true);
-      setApiKeyStatus('Previous key expired or invalid — please re-enter.', false);
-    } else {
-      updateApiFloatBadge(false, false);
-    }
-  }
-
   const loader = document.getElementById('bootLoader');
   if (loader) {
     loader.classList.add('hidden');
@@ -6091,6 +5781,18 @@ function showToast(msg, ok = true) {
 </script>
 <script src="expenses.js"></script>
 <script src="overview.js"></script>
+<dialog id="live-dialog" class="live-dialog" aria-labelledby="live-title">
+ <h2 id="live-title">Share a live trip</h2>
+ <p>Invite someone to view the trip and add fuel or expenses. Anyone with the link can join. Keep this app open while sharing.</p>
+ <p>Guests can add entries. The host manages edits and the budget.</p>
+ <button id="live-start" type="button" class="primary">Start sharing</button>
+ <button id="live-join" type="button" hidden>Join shared trip</button>
+ <label for="live-link">Invite link</label><input id="live-link" readonly placeholder="Start sharing to create a link">
+ <div class="live-actions"><button id="live-share" type="button">Share link</button><button id="live-copy" type="button">Copy link</button>
+ <button id="live-stop" type="button">Leave / stop</button><button id="live-close" type="button">Close</button></div>
+ <p id="live-status" role="status" aria-live="polite"></p>
+</dialog>
+<script src="live.js"></script>
 
 </body>
 </html>
