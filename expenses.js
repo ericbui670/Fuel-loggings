@@ -10,6 +10,10 @@ const ExpenseBook = (() => {
     return {categories: [...defaults], items: []};
   };
   const write = value => appStorage.setItem(key(), JSON.stringify(value));
+  const fuelLogs = () => read().items.filter(e => e.category === 'Fuel').map(e => ({
+    location:e.merchant, date:e.date, fuelLitres:Number(e.litres) || 0,
+    ratePerL:Number(e.rate) || null, amount:Number(e.amount) || 0, fuelType:'Expense'
+  }));
   const sum = () => read().items.reduce((n,e) => n + (Number(e.amount) || 0), 0);
   const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = n => '$' + Number(n || 0).toFixed(2);
@@ -27,7 +31,13 @@ const ExpenseBook = (() => {
     book.items.forEach(e => totals.set(e.category, (totals.get(e.category) || 0) + e.amount));
     el('groups').innerHTML = [...totals].map(([c,n]) => '<div class="exp-group"><span>'+escape(c)+'</span><strong>'+money(n)+'</strong></div>').join('');
     const rows = book.items.map(e => '<div class="exp-entry"><div><strong>'+escape(e.merchant)+'</strong><small>'+escape(e.category)+' · '+escape(e.date)+(e.litres != null ? ' · '+escape(e.litres)+' L' : '')+'</small></div><div><strong>'+money(e.amount)+'</strong><button type="button" data-edit="'+escape(e.id)+'">Edit</button></div></div>');
-    el('items').innerHTML = rows.join('') || '<p class="exp-hint">No extra expenses yet. Fuel logs appear in your totals automatically.</p>';
+    const linked = logs.filter(l => Number.isFinite(l.amount)).map(l =>
+      '<div class="exp-entry"><div><strong>'+escape(l.location)+'</strong><small>Fuel · '+escape(l.date)+' · Fuel log</small></div><div><strong>'+money(l.amount)+'</strong><button type="button" data-fuel="'+escape(l.id)+'">Edit log</button></div></div>');
+    el('items').innerHTML = [...rows,...linked].join('') || '<p class="exp-hint">No extra expenses yet. Fuel logs appear in your totals automatically.</p>';
+    el('items').querySelectorAll('[data-fuel]').forEach(b => b.onclick = () => {
+      const log = logs.find(l => String(l.id) === b.dataset.fuel);
+      if (log) startEdit(log.id);
+    });
     el('items').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => open(b.dataset.edit));
   }
   function categories(selected) {
@@ -75,12 +85,12 @@ const ExpenseBook = (() => {
       merchant:el('merchant').value.trim(), amount:Math.round(amount*100)/100, category, litres, rate, notes:el('notes').value.trim()};
     const i = b.items.findIndex(x => x.id === entry.id);
     if (i < 0) b.items.push(entry); else b.items[i] = entry;
-    write(b); close(); render(); renderBudgetBar(); showToast('Expense saved');
+    write(b); currentSummary = null; close(); render(); renderBudgetBar(); showToast('Expense saved');
   }
   function remove() {
     if (!editing || !confirm('Delete this expense?')) return;
     const b = read(); b.items = b.items.filter(x => x.id !== editing); write(b);
-    close(); render(); renderBudgetBar(); showToast('Expense deleted');
+    currentSummary = null; close(); render(); renderBudgetBar(); showToast('Expense deleted');
   }
   function loadOCR() {
     if (window.Tesseract) return Promise.resolve(window.Tesseract);
@@ -171,7 +181,7 @@ const ExpenseBook = (() => {
     el('csv').onclick = exportCSV; el('pdf').onclick = printReport;
     render();
   }
-  return {read,write,sum,render,init,close};
+  return {read,write,sum,fuelLogs,render,init,close};
 })();
 function startExpenseBook() { ExpenseBook.init(); }
 if (window.fuelReady) startExpenseBook();

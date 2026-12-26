@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Fuel Log">
@@ -903,6 +903,7 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
 #routeMapWrap { width: 100%; height: 220px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border2); margin-top: 10px; display: none; background: var(--input-bg); }
 #routeMapWrap.show { display: block; }
 </style>
+<link rel="stylesheet" href="interface.css">
 </head>
 <body>
 
@@ -956,7 +957,7 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
 
 <div class="header">
   <div class="header-title">
-    <div class="header-eyebrow">ROAD FUEL TRACKER</div>
+    <div class="header-eyebrow">Fuel Log</div>
     <div class="header-name" id="headerTripName">TRIP LOG</div>
   </div>
   <span class="offline-badge" id="offlineBadge" aria-hidden="true">●</span>
@@ -971,11 +972,11 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="tabs" role="tablist" aria-label="Sections">
-  <button class="tab-btn active" onclick="switchTab('log')" id="tab-log" role="tab" aria-selected="true" aria-controls="content-log">+ LOG</button>
-  <button class="tab-btn" onclick="switchTab('expenses')" id="tab-expenses" role="tab" aria-selected="false" aria-controls="content-expenses">EXPENSES</button>
-  <button class="tab-btn" onclick="switchTab('entries')" id="tab-entries" role="tab" aria-selected="false" aria-controls="content-entries">ENTRIES</button>
-  <button class="tab-btn" onclick="switchTab('summary')" id="tab-summary" role="tab" aria-selected="false" aria-controls="content-summary">SUMMARY</button>
-  <button class="tab-btn" onclick="switchTab('settings')" id="tab-settings" role="tab" aria-selected="false" aria-controls="content-settings" aria-label="Settings">⚙</button>
+  <button class="tab-btn active" onclick="switchTab('log')" id="tab-log" role="tab" aria-selected="true" aria-controls="content-log"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11v13H4z M7 4h11v13 M7 11h5 M7 15h5"/></svg><span>Log</span></button>
+  <button class="tab-btn" onclick="switchTab('expenses')" id="tab-expenses" role="tab" aria-selected="false" aria-controls="content-expenses"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6"/></svg><span>Expenses</span></button>
+  <button class="tab-btn" onclick="switchTab('entries')" id="tab-entries" role="tab" aria-selected="false" aria-controls="content-entries"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12 M8 12h12 M8 18h12 M4 6h1 M4 12h1 M4 18h1"/></svg><span>History</span></button>
+  <button class="tab-btn" onclick="switchTab('summary')" id="tab-summary" role="tab" aria-selected="false" aria-controls="content-summary"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16 M7 16v-5 M12 16V5 M17 16V8"/></svg><span>Summary</span></button>
+  <button class="tab-btn" onclick="switchTab('settings')" id="tab-settings" role="tab" aria-selected="false" aria-controls="content-settings" aria-label="Settings"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2</svg><span>Settings</span></button>
 </div>
 
 <div class="content" id="mainContent" tabindex="-1">
@@ -1050,6 +1051,16 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
 
   <!-- LOG TAB -->
   <div class="tab-content active" id="content-log" role="tabpanel" aria-labelledby="tab-log">
+<section class="trip-overview" aria-label="Current trip overview">
+  <div class="overview-top"><div><div class="overview-kicker">Current trip</div><h1 class="overview-title" id="overviewName">Trip</h1><p class="overview-sub">Your trip at a glance</p></div>
+  <button class="overview-link" onclick="switchTab('settings')">Trip settings</button></div>
+  <div class="overview-stats"><div class="overview-stat"><small>Total spent</small><strong id="overviewSpent">$0.00</strong></div>
+  <div class="overview-stat"><small id="overviewLeftLabel">Budget remaining</small><strong id="overviewLeft">Set a budget</strong></div></div>
+  <div class="overview-track" id="overviewTrack" hidden><div class="overview-fill" id="overviewFill"></div></div>
+  <div class="overview-actions"><button class="overview-primary" onclick="openTripExpenses(true)">Scan receipt</button>
+  <button onclick="openTripExpenses(false)">Add expense</button></div>
+</section>
+<div class="log-form-card"><div class="section-intro"><h2>Fuel log</h2><p>Record a fill-up or a stop on your trip.</p></div>
 
     <!-- Stale trip reminder -->
     <div class="tank-prompt" id="staleBanner" style="margin-bottom:16px">
@@ -1287,6 +1298,7 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
       <button class="btn-primary" id="submitBtn" onclick="addOrUpdate()">LOG ENTRY ▸</button>
     </div>
 
+  </div>
   </div>
 
   <!-- ENTRIES TAB -->
@@ -4132,10 +4144,10 @@ function renderAll() {
 
 function renderHeader() {
   document.getElementById('headerCount').textContent = logs.length + ' ENTRIES';
-  document.getElementById('tab-entries').textContent = 'ENTRIES (' + logs.length + ')';
+  document.getElementById('tab-entries').setAttribute('aria-label', 'Fuel history, ' + logs.length + ' entries');
   const trip = getActiveTrip();
   const nameEl = document.getElementById('headerTripName');
-  if (nameEl) nameEl.textContent = trip ? trip.name.toUpperCase() : 'TRIP LOG';
+  if (nameEl) nameEl.textContent = trip ? trip.name : 'Trip log';
   const activeId = parseInt(appStorage.getItem(ACTIVE_TRIP_KEY));
   updateSavedAt(appStorage.getItem(tripLogsKey(activeId) + '_saved'));
   checkStaleTrip();
@@ -4325,22 +4337,28 @@ async function bulkDeleteSelected() {
 
 // ── Summary ──────────────────────────────────────────────────────────
 function computeSummary() {
-  if (logs.length < 2) { showToast('Need at least 2 entries.', false); return; }
+  const expenseFuel = typeof ExpenseBook === 'undefined' ? [] : ExpenseBook.fuelLogs();
+  if (logs.length < 2 && !expenseFuel.length && !logs.some(l => l.fuelLitres != null)) { showToast('Add a fuel log or expense first.', false); return; }
   const withOdo = logs.filter(l => l.odometer);
-  const odoStart = arrMin(withOdo.map(l => l.odometer));
-  const odoEnd = arrMax(withOdo.map(l => l.odometer));
+  const odoStart = withOdo.length ? arrMin(withOdo.map(l => l.odometer)) : 0;
+  const odoEnd = withOdo.length ? arrMax(withOdo.map(l => l.odometer)) : 0;
   const distKm = odoEnd - odoStart;
-  const fuelLogs = logs.filter(l => l.fuelLitres != null);
+  const fuelLogs = [...logs.filter(l => l.fuelLitres != null), ...expenseFuel];
   const totalLitres = fuelLogs.reduce((s, l) => s + l.fuelLitres, 0);
   const totalCost = fuelLogs.reduce((s, l) => s + (l.amount ?? 0), 0);
-  const avgRate = totalLitres > 0 ? totalCost / totalLitres : 0;
-  const lPer100 = distKm > 0 && totalLitres > 0 ? (totalLitres / distKm) * 100 : 0;
-  const kmPerL = totalLitres > 0 ? distKm / totalLitres : 0;
+  const pricedVolume = fuelLogs.filter(l => l.fuelLitres > 0 && l.ratePerL > 0).reduce((n,l) => n + l.fuelLitres, 0);
+  const pricedCost = fuelLogs.filter(l => l.fuelLitres > 0 && l.ratePerL > 0).reduce((n,l) => n + (l.amount || 0), 0);
+  const avgRate = pricedVolume > 0 ? pricedCost / pricedVolume : 0;
+  const loggedLitres = logs.filter(l => l.fuelLitres != null).reduce((n,l) => n + l.fuelLitres, 0);
+  const lPer100 = distKm > 0 && loggedLitres > 0 ? (loggedLitres / distKm) * 100 : 0;
+  const kmPerL = loggedLitres > 0 ? distKm / loggedLitres : 0;
   const costPerKm = distKm > 0 && totalCost > 0 ? totalCost / distKm : 0;
-  const maxRate = fuelLogs.length ? fuelLogs.reduce((a, b) => a.ratePerL > b.ratePerL ? a : b) : null;
-  const minRate = fuelLogs.length ? fuelLogs.reduce((a, b) => a.ratePerL < b.ratePerL ? a : b) : null;
-  const maxL = fuelLogs.length ? fuelLogs.reduce((a, b) => a.fuelLitres > b.fuelLitres ? a : b) : null;
-  const minL = fuelLogs.length ? fuelLogs.reduce((a, b) => a.fuelLitres < b.fuelLitres ? a : b) : null;
+  const rateLogs = fuelLogs.filter(l => l.ratePerL > 0);
+  const maxRate = rateLogs.length ? rateLogs.reduce((a, b) => a.ratePerL > b.ratePerL ? a : b) : null;
+  const minRate = rateLogs.length ? rateLogs.reduce((a, b) => a.ratePerL < b.ratePerL ? a : b) : null;
+  const litreLogs = fuelLogs.filter(l => l.fuelLitres > 0);
+  const maxL = litreLogs.length ? litreLogs.reduce((a, b) => a.fuelLitres > b.fuelLitres ? a : b) : null;
+  const minL = litreLogs.length ? litreLogs.reduce((a, b) => a.fuelLitres < b.fuelLitres ? a : b) : null;
   const startEntry = withOdo.find(l => l.odometer === odoStart);
   const endEntry = [...withOdo].reverse().find(l => l.odometer === odoEnd);
 
@@ -4434,6 +4452,9 @@ function renderSummary() {
   })();
 
   document.getElementById('summaryContent').innerHTML = `
+    <div class="sec-head">TRIP EXPENSES</div>
+    ${bigGrid([['TOTAL TRIP SPEND', '$' + (logs.reduce((n,l) => n + (Number(l.amount)||0), 0) + (typeof ExpenseBook === 'undefined' ? 0 : ExpenseBook.sum())).toFixed(2), true]])}
+    <button class="btn-orange-outline" style="margin-top:10px" onclick="switchTab('expenses')">View expense categories &amp; reports</button>
     <div class="sec-head">ROUTE</div>
     <div class="route-row">
       <span class="route-from">${s.startEntry?.location ?? '—'}</span>
@@ -5572,6 +5593,7 @@ function lockEstimatorBudget() {
 }
 
 function renderBudgetBar() {
+  if (window.renderTripOverview) window.renderTripOverview();
   const bar = document.getElementById('budgetBar');
   if (!bar) return;
   const trip = getActiveTrip();
@@ -5972,7 +5994,7 @@ function switchTab(name) {
   if (name === 'entries') { renderEntries(); renderBudgetBar(); }
   if (name === 'summary') {
     if (currentSummary) renderSummary();
-    else if (logs.length >= 2) computeSummary();
+    else if (logs.length >= 2 || logs.some(l => l.fuelLitres != null) || (typeof ExpenseBook !== 'undefined' && ExpenseBook.fuelLogs().length)) computeSummary();
   }
   if (name === 'settings') {
     updateRangeL100Display();
@@ -6068,6 +6090,7 @@ function showToast(msg, ok = true) {
 })();
 </script>
 <script src="expenses.js"></script>
+<script src="overview.js"></script>
 
 </body>
 </html>
