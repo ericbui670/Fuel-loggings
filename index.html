@@ -972,12 +972,81 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
 
 <div class="tabs" role="tablist" aria-label="Sections">
   <button class="tab-btn active" onclick="switchTab('log')" id="tab-log" role="tab" aria-selected="true" aria-controls="content-log">+ LOG</button>
+  <button class="tab-btn" onclick="switchTab('expenses')" id="tab-expenses" role="tab" aria-selected="false" aria-controls="content-expenses">EXPENSES</button>
   <button class="tab-btn" onclick="switchTab('entries')" id="tab-entries" role="tab" aria-selected="false" aria-controls="content-entries">ENTRIES</button>
   <button class="tab-btn" onclick="switchTab('summary')" id="tab-summary" role="tab" aria-selected="false" aria-controls="content-summary">SUMMARY</button>
   <button class="tab-btn" onclick="switchTab('settings')" id="tab-settings" role="tab" aria-selected="false" aria-controls="content-settings" aria-label="Settings">⚙</button>
 </div>
 
 <div class="content" id="mainContent" tabindex="-1">
+<style>
+.exp-panel{max-width:760px;margin:auto;padding:4px 0 24px}
+.exp-panel [hidden]{display:none!important}
+.exp-panel h2,.exp-panel h3{margin:0 0 10px;color:var(--text)}
+.exp-panel p{line-height:1.5}
+.exp-hint,.exp-entry small{color:var(--text-dim);font-size:13px}
+.exp-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.exp-tile,.exp-box{border:1px solid var(--border);border-radius:12px;padding:16px;background:var(--surface,transparent)}
+.exp-tile small{display:block;color:var(--text-dim);margin-bottom:8px}
+.exp-tile strong{font-size:clamp(18px,5vw,28px);color:var(--accent)}
+.exp-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.exp-panel button{border:1px solid var(--border);border-radius:9px;padding:11px 14px;background:transparent;color:var(--text);cursor:pointer;font:inherit}
+.exp-panel button.primary{background:var(--accent);color:#161616;border-color:var(--accent);font-weight:700}
+.exp-panel label{display:block;font-size:13px;color:var(--text-dim);margin:12px 0 5px}
+.exp-panel input,.exp-panel select,.exp-panel textarea{width:100%;box-sizing:border-box;min-height:44px;border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);background:var(--bg,#222);font:inherit}
+.exp-group,.exp-entry{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}
+.exp-entry small{display:block;margin-top:4px}
+.exp-entry button{padding:6px 10px;margin-left:8px}
+.exp-box{margin-top:14px}
+.exp-panel [role=status]{color:var(--text-dim);font-size:13px}
+</style>
+<div class="tab-content" id="content-expenses" role="tabpanel" aria-labelledby="tab-expenses">
+ <div class="exp-panel">
+  <h2>Trip expenses</h2><p class="exp-hint">Trip · <strong id="exp-trip"></strong></p>
+  <div class="exp-stats">
+   <div class="exp-tile"><small>Total spent</small><strong id="exp-spent"></strong></div>
+   <div class="exp-tile"><small>Budget remaining</small><strong id="exp-left"></strong></div>
+  </div>
+  <div class="exp-actions">
+   <button type="button" class="primary" id="exp-camera">Scan receipt</button>
+   <button type="button" id="exp-manual">Add manually</button>
+   <input type="file" id="exp-scan" accept="image/*" capture="environment" hidden>
+  </div>
+  <p id="exp-status" role="status" aria-live="polite"></p>
+  <div id="exp-editor" class="exp-box" hidden>
+   <h3>Review expense</h3>
+   <form id="exp-form">
+    <label for="exp-category">Select expense category</label>
+    <select id="exp-category" required></select>
+    <div class="exp-actions"><button type="button" id="exp-new-category">+ Create category</button></div>
+    <div id="exp-custom" hidden>
+     <label for="exp-custom-name">Category name</label><input id="exp-custom-name" maxlength="45" placeholder="e.g. Tolls &amp; Parking">
+     <div class="exp-actions"><button type="button" id="exp-create-category">Add category</button></div>
+    </div>
+    <label for="exp-merchant">Merchant or description</label><input id="exp-merchant" required maxlength="120">
+    <label for="exp-date">Date</label><input id="exp-date" type="date" required>
+    <label for="exp-amount">Total (AUD)</label><input id="exp-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+    <div id="exp-fuel-fields" hidden>
+     <label for="exp-litres">Litres</label><input id="exp-litres" type="number" min="0.001" step="any" inputmode="decimal">
+     <label for="exp-rate">AUD per litre</label><input id="exp-rate" type="number" min="0.001" step="any" inputmode="decimal">
+    </div>
+    <label for="exp-notes">Notes (optional)</label><textarea id="exp-notes" rows="2"></textarea>
+    <p id="exp-message" role="status"></p>
+    <div class="exp-actions">
+     <button type="submit" class="primary">Save expense</button>
+     <button type="button" id="exp-cancel">Cancel</button>
+     <button type="button" id="exp-delete" hidden>Delete</button>
+    </div>
+   </form>
+  </div>
+  <div class="exp-box"><h3>Spending by category</h3><div id="exp-groups"></div></div>
+  <div class="exp-box"><h3>Expenses</h3><div id="exp-items"></div></div>
+  <div class="exp-box"><h3>Trip report</h3><p class="exp-hint">Includes fuel logs and expenses for this trip.</p>
+   <div class="exp-actions"><button type="button" id="exp-xlsx">Export Excel</button><button type="button" id="exp-csv">Export CSV</button><button type="button" id="exp-pdf">Print / Save PDF</button></div>
+  </div>
+ </div>
+</div>
+
 
   <!-- LOG TAB -->
   <div class="tab-content active" id="content-log" role="tabpanel" aria-labelledby="tab-log">
@@ -5512,9 +5581,9 @@ function renderBudgetBar() {
     checkBudgetAlert(false);
     return;
   }
-  const spent = logs.filter(l => l.amount).reduce((s, l) => s + l.amount, 0);
+  const spent = logs.filter(l => l.amount).reduce((s, l) => s + l.amount, 0) + (typeof ExpenseBook === 'undefined' ? 0 : ExpenseBook.sum());
   const pct = Math.min((spent / budget.amount) * 100, 100);
-  const remaining = Math.max(budget.amount - spent, 0);
+  const remaining = budget.amount - spent;
   bar.classList.add('show');
   document.getElementById('budgetAmount').textContent = `$${spent.toFixed(2)} / $${budget.amount.toLocaleString()}`;
   document.getElementById('budgetRemaining').textContent = `$${remaining.toFixed(2)} remaining`;
@@ -5548,7 +5617,7 @@ function checkBudgetAlert(isStartup) {
   const trip = getActiveTrip();
   const budget = getBudgetForTrip(trip.id);
   if (!budget || !budget.enabled || !budget.amount) { box.classList.remove('show'); return; }
-  const spent = logs.filter(l => l.amount).reduce((s, l) => s + l.amount, 0);
+  const spent = logs.filter(l => l.amount).reduce((s, l) => s + l.amount, 0) + (typeof ExpenseBook === 'undefined' ? 0 : ExpenseBook.sum());
   const over = spent - budget.amount;
   if (over > 0 && !budget.overBudgetMode) {
     if (isStartup && budget.muteStartup) return;
@@ -5580,7 +5649,7 @@ function handleBudgetStatusAfterSave() {
   const trip = getActiveTrip();
   const budget = getBudgetForTrip(trip.id);
   if (!budget || !budget.enabled || !budget.amount) return;
-  const spent = logs.filter(l => l.amount).reduce((s, l) => s + l.amount, 0);
+  const spent = logs.filter(l => l.amount).reduce((s, l) => s + l.amount, 0) + (typeof ExpenseBook === 'undefined' ? 0 : ExpenseBook.sum());
   const isOver = spent > budget.amount;
   if (isOver) {
     if (!budget.notifiedOver) {
@@ -5651,6 +5720,7 @@ function exportFuellogFile() {
     pwsUrl: PWA_URL,
     trip: { ...trip, notes: trip.notes || '' },
     logs,
+    expenseBook: typeof ExpenseBook === 'undefined' ? null : ExpenseBook.read(),
     budget: budget || null,
     vehicles: vehiclesForExport,
   };
@@ -5697,6 +5767,9 @@ function handleFuellogImport(event) {
 
       // Save logs under new trip
       appStorage.setItem(tripLogsKey(newTrip.id), JSON.stringify(data.logs));
+
+      if (data.expenseBook && Array.isArray(data.expenseBook.items) && Array.isArray(data.expenseBook.categories))
+        appStorage.setItem('fuellog_expenses_v1_' + newTrip.id, JSON.stringify(data.expenseBook));
 
       // Save budget if present
       if (data.budget) saveBudgetForTrip(newTrip.id, data.budget);
@@ -5889,11 +5962,12 @@ function clearSummaryStale() {
 
 // ── Tabs ─────────────────────────────────────────────────────────────
 function switchTab(name) {
-  ['log','entries','summary','settings'].forEach(t => {
+  ['log','entries','expenses','summary','settings'].forEach(t => {
     document.getElementById('tab-' + t).classList.toggle('active', t === name);
     document.getElementById('tab-' + t).setAttribute('aria-selected', t === name ? 'true' : 'false');
     document.getElementById('content-' + t).classList.toggle('active', t === name);
   });
+  if (name === 'expenses' && typeof ExpenseBook !== 'undefined') { ExpenseBook.close(); ExpenseBook.render(); }
   if (name === 'log') { checkStaleTrip(); renderVehicleFormSelect(); }
   if (name === 'entries') { renderEntries(); renderBudgetBar(); }
   if (name === 'summary') {
@@ -5989,8 +6063,11 @@ function showToast(msg, ok = true) {
     if (loader) { loader.classList.add('hidden'); setTimeout(() => loader.remove(), 350); }
     showToast('Something went wrong loading your data — check console for details.', false);
   }
+  window.fuelReady = true;
+  document.dispatchEvent(new Event('fuel-ready'));
 })();
 </script>
+<script src="expenses.js"></script>
 
 </body>
 </html>

@@ -2,7 +2,7 @@
 // Bump CACHE_VERSION whenever index.html or these assets change, so
 // installed clients pick up the update (the app also surfaces an
 // "update available" toast tied to this via the SW lifecycle events).
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5-expenses';
 const CACHE_NAME = 'fuellog-' + CACHE_VERSION;
 const SCOPE = '/Fuel-loggings/';
 
@@ -10,9 +10,9 @@ const PRECACHE_URLS = [
   SCOPE,
   SCOPE + 'index.html',
   SCOPE + 'manifest.json',
+  SCOPE + 'expenses.js',
   SCOPE + 'icon-192.png',
   SCOPE + 'icon-512.png',
-  SCOPE + 'icon-maskable-512.png',
 ];
 
 self.addEventListener('install', event => {
@@ -27,7 +27,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('fuellog-') && k !== CACHE_NAME).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
