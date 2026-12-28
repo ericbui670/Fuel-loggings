@@ -3267,7 +3267,8 @@ function applyReceiptParseToForm(parsed){
   set('f-amount',parsed.amount==null?null:parsed.amount.toFixed(2));
   if(parsed.litres!=null||parsed.rate!=null||parsed.amount!=null)amountEntryMode='litres';
   setCategory('Fuel/Stop');
-  updateAmount('litres');
+  // Keep the three independently recognised receipt values intact. Recalculating
+  // here would silently overwrite the printed total and hide OCR disagreements.
   const fields=[
     ['station',parsed.location],['date',parsed.date],['time',parsed.time],
     ['fuel type',parsed.fuelType],['litres',parsed.litres],['price per litre',parsed.rate],['total',parsed.amount]
