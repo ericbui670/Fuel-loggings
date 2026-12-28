@@ -1133,11 +1133,17 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
     <div class="form-grid">
       <div>
         <label class="field-label" for="f-date">DATE</label>
-        <input type="text" id="f-date" placeholder="DD/MM/YYYY">
+        <div style="display:flex;gap:6px;align-items:center">
+          <input type="text" id="f-date" placeholder="DD/MM/YYYY" style="min-width:0;flex:1">
+          <button type="button" class="btn-small-blue" onclick="setCurrentDate()" style="padding:11px 9px;font-size:8px;letter-spacing:1px">TODAY</button>
+        </div>
       </div>
       <div>
         <label class="field-label" for="f-time">TIME</label>
-        <input type="text" id="f-time" placeholder="HH:MM AM" autocomplete="off" oninput="onTimeType()" onclick="openTimePicker()">
+        <div style="display:flex;gap:6px;align-items:center">
+          <input type="text" id="f-time" placeholder="HH:MM AM" autocomplete="off" oninput="onTimeType()" onclick="openTimePicker()" style="min-width:0;flex:1">
+          <button type="button" class="btn-small-blue" onclick="setCurrentTime()" style="padding:11px 9px;font-size:8px;letter-spacing:1px">NOW</button>
+        </div>
         <div id="timePicker" style="display:none;margin-top:6px;background:var(--surface);border:1px solid var(--border2);border-radius:6px;padding:12px">
           <div style="display:grid;grid-template-columns:1fr 1fr 80px;gap:8px;align-items:end">
             <div>
@@ -3159,114 +3165,120 @@ function openStopsRouteInMaps() {
   window.open('https://www.google.com/maps/dir/' + uniquePts.join('/'), '_blank');
 }
 
-// ── Receipt OCR scan (Tesseract.js, lazy-loaded) ────────────────────
+// ── Receipt OCR scan (Tesseract.js) ────────────────────────────────
 let tesseractLoading = null;
-
 function loadTesseract() {
   if (window.Tesseract) return Promise.resolve();
   if (tesseractLoading) return tesseractLoading;
-  tesseractLoading = new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-    script.onload = resolve;
-    script.onerror = () => reject(new Error('Failed to load OCR library.'));
+  tesseractLoading = new Promise((resolve,reject) => {
+    const script=document.createElement('script');
+    script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    script.onload=()=>resolve();
+    script.onerror=()=>{tesseractLoading=null;reject(new Error('OCR library unavailable. Connect once to load it.'));};
     document.head.appendChild(script);
   });
   return tesseractLoading;
 }
-
-function startReceiptScan() {
-  document.getElementById('receiptFileInput').click();
-}
-
-async function onReceiptFileSelected(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const preview = document.getElementById('receiptPreviewImg');
-  const statusEl = document.getElementById('receiptScanStatus');
-  preview.src = URL.createObjectURL(file);
-  preview.style.display = 'block';
-  statusEl.style.display = 'block';
-  statusEl.textContent = 'Loading OCR engine…';
-  haptic('light');
-
-  let worker = null;
-  try {
+function startReceiptScan(){document.getElementById('receiptFileInput').click();}
+async function onReceiptFileSelected(event){
+  const file=event.target.files?.[0]; if(!file)return;
+  const preview=document.getElementById('receiptPreviewImg');
+  const statusEl=document.getElementById('receiptScanStatus');
+  preview.src=URL.createObjectURL(file); preview.style.display='block';
+  statusEl.style.display='block'; statusEl.textContent='Loading receipt reader…'; haptic('light');
+  let worker=null;
+  try{
     await loadTesseract();
-    statusEl.textContent = '📷 Reading receipt… this can take 10–30s';
-    worker = await Tesseract.createWorker('eng', 1, {
-      logger: m => {
-        if (m.status === 'recognizing text' && statusEl) {
-          statusEl.textContent = `📷 Reading receipt… ${Math.round((m.progress || 0) * 100)}%`;
-        }
-      }
-    });
-    const { data: { text } } = await worker.recognize(file);
-    const parsed = parseReceiptText(text || '');
+    statusEl.textContent='Reading receipt…';
+    worker=await Tesseract.createWorker('eng',1,{logger:m=>{
+      if(m.status==='recognizing text')statusEl.textContent='Reading receipt… '+Math.round((m.progress||0)*100)+'%';
+    }});
+    const {data}=await worker.recognize(file);
+    const parsed=parseReceiptText(data?.text||'');
     applyReceiptParseToForm(parsed);
-  } catch(e) {
-    statusEl.textContent = '⚠ Could not read this receipt — enter details manually.';
-    showToast('Receipt scan failed — check your connection.', false);
-  } finally {
-    if (worker) { try { await worker.terminate(); } catch(e) {} }
+  }catch(e){
+    console.error('Receipt OCR:',e);
+    statusEl.textContent='Receipt scan failed. You can still enter the details manually.';
+    showToast('Receipt scan failed — OCR library could not load.',false);
+  }finally{
+    if(worker)try{await worker.terminate();}catch(e){}
+    event.target.value='';
   }
 }
 
-// Best-effort regex extraction — receipt OCR is never perfect, so results
-// are only ever pre-filled for the person to review, never auto-submitted.
-function parseReceiptText(text) {
-  const clean = text.replace(/\r/g, '');
-  const lines = clean.split('\n').map(l => l.trim()).filter(Boolean);
-  const result = { amount: null, litres: null, rate: null, location: null };
-
-  const dollarNums = [...clean.matchAll(/\$?\s*(\d{1,4}\.\d{2})\b/g)].map(m => parseFloat(m[1]));
-  const totalLine = lines.find(l => /total/i.test(l) && /\d+\.\d{2}/.test(l));
-  if (totalLine) {
-    const m = totalLine.match(/(\d{1,4}\.\d{2})/);
-    if (m) result.amount = parseFloat(m[1]);
-  } else if (dollarNums.length) {
-    result.amount = arrMax(dollarNums);
+// Parse by labelled receipt lines first. Never treat an arbitrary largest number
+// as the pump total: odometer, card digits and GST can otherwise be mistaken for it.
+function parseReceiptText(raw){
+  const lines=String(raw||'').replace(/\r/g,'').split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const result={amount:null,litres:null,rate:null,location:null,date:null,time:null,fuelType:null};
+  const num='([0-9]{1,4}(?:[.,][0-9]{1,3})?)';
+  const toNum=x=>{const n=parseFloat(String(x).replace(',','.'));return Number.isFinite(n)?n:null;};
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i], low=line.toLowerCase();
+    let m;
+    if(result.litres==null && (m=line.match(new RegExp(num+'\\s*(?:litres?|liters?|l)\\b','i')))) result.litres=toNum(m[1]);
+    if(result.rate==null){
+      if((m=line.match(new RegExp(num+'\\s*(?:c\\s*\\/?\\s*l|cpl|cents?\\s*(?:per|\\/)\\s*(?:litre|liter|l))\\b','i')))) result.rate=toNum(m[1])/100;
+      else if((m=line.match(new RegExp('\\$\\s*'+num+'\\s*(?:/\\s*l|per\\s*(?:litre|liter))','i')))) result.rate=toNum(m[1]);
+    }
+    if(result.amount==null && /(?:grand\\s+total|total\\s+(?:paid|due)|amount\\s+paid|total)/i.test(low) && !/(?:litre|liter|\\/l|cpl|unit price|price per)/i.test(low)){
+      const vals=[...line.matchAll(/\$?\s*([0-9]{1,5}[.,][0-9]{2})\b/g)].map(x=>toNum(x[1]));
+      if(vals.length)result.amount=vals[vals.length-1];
+      else if(i+1<lines.length && /^\$?\s*[0-9]{1,5}[.,][0-9]{2}$/.test(lines[i+1]))result.amount=toNum(lines[i+1].replace('$',''));
+    }
+    if(result.fuelType==null && /\b(diesel|unleaded|premium\s*95|premium\s*98|e10|ulp|pulp)\b/i.test(line)){
+      const f=line.match(/\b(diesel|unleaded|premium\s*95|premium\s*98|e10|pulp|ulp)\b/i);
+      if(f)result.fuelType=/diesel/i.test(f[1])?'Diesel':/98/.test(f[1])?'Premium 98':/95/.test(f[1])?'Premium 95':/e10/i.test(f[1])?'E10':'Unleaded';
+    }
+    if(result.date==null && (m=line.match(/\b(\d{1,2})[\/-](\d{1,2})[\/-](20\d{2})\b/)))result.date=m[1].padStart(2,'0')+'/'+m[2].padStart(2,'0')+'/'+m[3];
+    if(result.time==null && (m=line.match(/\b(\d{1,2}):(\d{2})(?:\s*([AP]M))?\b/i))){
+      let h=Number(m[1]),ap=(m[3]||'').toUpperCase();
+      if(!ap)ap=h>=12?'PM':'AM'; h=h%12||12;
+      result.time=String(h).padStart(2,'0')+':'+m[2]+' '+ap;
+    }
   }
-
-  const litreMatch = clean.match(/(\d{1,3}\.\d{2,3})\s*(?:L|LITRE|LITER)S?\b/i);
-  if (litreMatch) result.litres = parseFloat(litreMatch[1]);
-
-  const centsMatch = clean.match(/(\d{2,3}\.\d{1,2})\s*(?:c\s?\/?\s?L|cpl)/i);
-  const dollarRateMatch = clean.match(/\$\s*(\d\.\d{2,3})\s*\/?\s*L\b/i);
-  if (centsMatch) result.rate = parseFloat(centsMatch[1]) / 100;
-  else if (dollarRateMatch) result.rate = parseFloat(dollarRateMatch[1]);
-
-  if (result.amount && result.litres && !result.rate) result.rate = result.amount / result.litres;
-  if (result.amount && result.rate && !result.litres) result.litres = result.amount / result.rate;
-  if (result.litres && result.rate && !result.amount) result.amount = result.litres * result.rate;
-
-  const candidate = lines.find(l => l.length > 3 && /[A-Za-z]{3,}/.test(l) && !/receipt|tax invoice|abn|eftpos/i.test(l));
-  if (candidate) result.location = candidate.slice(0, 40);
-
+  // Station name is usually near the top. Exclude transaction metadata.
+  const candidate=lines.slice(0,7).find(l=>/[A-Za-z]{3,}/.test(l)&&!/(receipt|tax invoice|abn|gst|phone|thank you|fuel|transaction|terminal|merchant|date|time)/i.test(l));
+  if(candidate)result.location=candidate.slice(0,55);
+  // Derive a missing value only when two independent values agree mathematically.
+  if(result.amount!=null&&result.litres!=null&&result.litres>0&&result.rate==null){
+    const derived=result.amount/result.litres;
+    if(derived>=0.5&&derived<=5)result.rate=derived;
+  }
+  if(result.amount!=null&&result.rate!=null&&result.rate>0&&result.litres==null){
+    const derived=result.amount/result.rate;
+    if(derived>0&&derived<300)result.litres=derived;
+  }
+  if(result.amount!=null&&result.litres!=null&&result.rate!=null){
+    const expected=result.litres*result.rate;
+    result.mathCheck=Math.abs(expected-result.amount)<=Math.max(0.08,result.amount*0.015);
+  }
   return result;
 }
-
-function applyReceiptParseToForm(parsed) {
-  const statusEl = document.getElementById('receiptScanStatus');
-  const found = [];
-  if (parsed.location && !document.getElementById('f-location').value) {
-    document.getElementById('f-location').value = parsed.location;
-    found.push('location');
-  }
-  if (parsed.rate) { document.getElementById('f-rate').value = parsed.rate.toFixed(3); found.push('$/L'); }
-  if (parsed.litres) { document.getElementById('f-litres').value = parsed.litres.toFixed(2); amountEntryMode = 'litres'; found.push('litres'); }
-  if (parsed.amount) { document.getElementById('f-amount').value = parsed.amount.toFixed(2); found.push('amount'); }
-  updateAmount(amountEntryMode);
+function applyReceiptParseToForm(parsed){
+  const statusEl=document.getElementById('receiptScanStatus');
+  const set=(id,value)=>{if(value!==null&&value!==undefined&&value!==''&&document.getElementById(id))document.getElementById(id).value=value;};
+  set('f-location',parsed.location);
+  set('f-date',parsed.date);
+  set('f-time',parsed.time);
+  set('f-fuelType',parsed.fuelType);
+  set('f-rate',parsed.rate==null?null:parsed.rate.toFixed(3));
+  set('f-litres',parsed.litres==null?null:parsed.litres.toFixed(2));
+  set('f-amount',parsed.amount==null?null:parsed.amount.toFixed(2));
+  if(parsed.litres!=null||parsed.rate!=null||parsed.amount!=null)amountEntryMode='litres';
   setCategory('Fuel/Stop');
-
-  if (statusEl) {
-    statusEl.textContent = found.length
-      ? `✓ Found ${found.join(', ')} — please double-check before saving.`
-      : '⚠ Could not confidently read this receipt — enter details manually.';
-  }
-  showToast(found.length ? 'Receipt scanned — review the fields ✓' : 'Could not read receipt clearly.', found.length > 0);
+  updateAmount('litres');
+  const fields=[
+    ['station',parsed.location],['date',parsed.date],['time',parsed.time],
+    ['fuel type',parsed.fuelType],['litres',parsed.litres],['price per litre',parsed.rate],['total',parsed.amount]
+  ];
+  const missing=fields.filter(x=>x[1]==null||x[1]==='').map(x=>x[0]);
+  const check=parsed.mathCheck===false?' Price check failed — verify litres, unit price and total.':'';
+  statusEl.textContent='OCR filled what it could. '+(missing.length?'Still needed: '+missing.join(', ')+'. ':'All receipt fields detected. ')+'Review every value before adding.'+check;
+  statusEl.style.color=parsed.mathCheck===false?'var(--del-hover-text)':'var(--text-dim)';
+  showToast('Receipt read — review the fields before saving.',true);
+  document.getElementById('f-location').scrollIntoView({behavior:'smooth',block:'center'});
 }
-
 // ── Paste from Google Maps ────────────────────────────────────────────
 async function pasteFromMaps() {
   const statusEl = document.getElementById('mapsParseStatus');
@@ -3484,20 +3496,19 @@ function onTimeType() {
   }
 }
 
-function setDateTimeNow() {
-  const now = new Date();
-  document.getElementById('f-date').value = now.toLocaleDateString('en-AU');
-  buildTimeDropdowns();
-  let h = now.getHours();
-  const ap = h >= 12 ? 'PM' : 'AM';
-  h = h % 12 || 12;
-  const m = now.getMinutes();
-  document.getElementById('f-hour').value = h;
-  document.getElementById('f-minute').value = m;
-  document.getElementById('f-ampm').value = ap;
-  syncTimeFromPicker();
-  closeTimePicker();
+function setCurrentDate() {
+  const now=new Date();
+  document.getElementById('f-date').value=String(now.getDate()).padStart(2,'0')+'/'+String(now.getMonth()+1).padStart(2,'0')+'/'+now.getFullYear();
 }
+function setCurrentTime() {
+  const now=new Date(); buildTimeDropdowns();
+  let h=now.getHours(); const ap=h>=12?'PM':'AM'; h=h%12||12;
+  document.getElementById('f-hour').value=h;
+  document.getElementById('f-minute').value=now.getMinutes();
+  document.getElementById('f-ampm').value=ap;
+  syncTimeFromPicker(); closeTimePicker();
+}
+function setDateTimeNow(){setCurrentDate();setCurrentTime();}
 
 function setCategory(cat) {
   currentCategory = cat;
