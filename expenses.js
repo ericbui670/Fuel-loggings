@@ -131,7 +131,8 @@ const ExpenseBook = (() => {
       worker = await t.createWorker('eng', 1, {logger:m => {
         if (m.status === 'recognizing text') el('status').textContent = 'Reading receipt… '+Math.round(m.progress*100)+'%';
       }});
-      const result = await worker.recognize(file);
+      const prepared = typeof window.preprocessReceiptImage === 'function' ? await window.preprocessReceiptImage(file) : file;
+      const result = await worker.recognize(prepared);
       if (getActiveTrip().id !== tripId) throw new Error('Trip changed. Please scan again.');
       const p = extract(result.data.text);
       open();
