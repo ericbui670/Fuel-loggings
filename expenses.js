@@ -124,13 +124,15 @@ const ExpenseBook = (() => {
   async function scan(file) {
     if (!file || scanBusy) return;
     scanBusy = true; const tripId = getActiveTrip().id;
-    el('status').textContent = 'Reading receipt… First scan needs internet to download the scanner.';
+    el('status').textContent = 'Preparing offline receipt reader…';
     let worker;
     try {
       const t = await loadOCR();
-      worker = await t.createWorker('eng', 1, {logger:m => {
-        if (m.status === 'recognizing text') el('status').textContent = 'Reading receipt… '+Math.round(m.progress*100)+'%';
-      }});
+      worker = await t.createWorker('eng', 1, getLocalTesseractOptions(m => {
+        if (m.status === 'loading tesseract core') el('status').textContent = 'Preparing offline OCR engine…';
+        else if (m.status === 'loading language traineddata') el('status').textContent = 'Loading offline English data…';
+        else if (m.status === 'recognizing text') el('status').textContent = 'Reading receipt… '+Math.round((m.progress||0)*100)+'%';
+      }));
       const prepared = typeof window.preprocessReceiptImage === 'function' ? await window.preprocessReceiptImage(file) : file;
       const result = await worker.recognize(prepared);
       if (getActiveTrip().id !== tripId) throw new Error('Trip changed. Please scan again.');
