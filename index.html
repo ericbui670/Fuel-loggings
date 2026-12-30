@@ -3172,9 +3172,9 @@ function loadTesseract() {
   if (tesseractLoading) return tesseractLoading;
   tesseractLoading = new Promise((resolve,reject) => {
     const script=document.createElement('script');
-    script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
     script.onload=()=>resolve();
-    script.onerror=()=>{tesseractLoading=null;reject(new Error('OCR library unavailable. Connect once to load it.'));};
+    script.onerror=()=>{tesseractLoading=null;reject(new Error('OCR engine is not available offline yet. Connect to the internet and retry.'));};
     document.head.appendChild(script);
   });
   return tesseractLoading;
