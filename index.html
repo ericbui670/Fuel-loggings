@@ -3172,12 +3172,23 @@ function loadTesseract() {
   if (tesseractLoading) return tesseractLoading;
   tesseractLoading = new Promise((resolve,reject) => {
     const script=document.createElement('script');
-    script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-    script.onload=()=>resolve();
-    script.onerror=()=>{tesseractLoading=null;reject(new Error('OCR engine is not available offline yet. Connect to the internet and retry.'));};
+    script.src=new URL('vendor/tesseract/tesseract.min.js',document.baseURI).href;
+    script.onload=()=>window.Tesseract?resolve():reject(new Error('Local OCR engine loaded but did not initialise.'));
+    script.onerror=()=>{tesseractLoading=null;reject(new Error('Offline OCR files are not installed yet. Open the app online once to download them, then retry.'));};
     document.head.appendChild(script);
   });
   return tesseractLoading;
+}
+function getLocalTesseractOptions(logger){
+  const base=new URL('vendor/tesseract/',document.baseURI).href;
+  return {
+    workerPath:base+'worker.min.js',
+    corePath:base+'core',
+    langPath:base+'lang',
+    gzip:true,
+    cacheMethod:'write',
+    logger
+  };
 }
 async function preprocessReceiptImage(file){
   try{
@@ -3223,9 +3234,11 @@ async function onReceiptFileSelected(event){
   try{
     await loadTesseract();
     statusEl.textContent='Reading receipt…';
-    worker=await Tesseract.createWorker('eng',1,{logger:m=>{
-      if(m.status==='recognizing text')statusEl.textContent='Reading receipt… '+Math.round((m.progress||0)*100)+'%';
-    }});
+    worker=await Tesseract.createWorker('eng',1,getLocalTesseractOptions(m=>{
+      if(m.status==='loading tesseract core')statusEl.textContent='Preparing offline OCR engine…';
+      else if(m.status==='loading language traineddata')statusEl.textContent='Loading offline English data…';
+      else if(m.status==='recognizing text')statusEl.textContent='Reading receipt… '+Math.round((m.progress||0)*100)+'%';
+    }));
     const prepared=await preprocessReceiptImage(file);
     const {data}=await worker.recognize(prepared);
     const parsed=parseReceiptText(data?.text||'');
