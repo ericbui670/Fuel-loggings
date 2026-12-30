@@ -2,7 +2,7 @@
 // Bump CACHE_VERSION whenever index.html or these assets change, so
 // installed clients pick up the update (the app also surfaces an
 // "update available" toast tied to this via the SW lifecycle events).
-const CACHE_VERSION = 'v15-pre-receipt-stable';
+const CACHE_VERSION = 'v16-receipt-features';
 const CACHE_NAME = 'fuellog-' + CACHE_VERSION;
 const SCOPE = '/Fuel-loggings/';
 
