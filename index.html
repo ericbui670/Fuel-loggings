@@ -3211,36 +3211,40 @@ async function onReceiptFileSelected(event){
 function parseReceiptText(raw){
   const lines=String(raw||'').replace(/\r/g,'').split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
   const result={amount:null,litres:null,rate:null,location:null,date:null,time:null,fuelType:null};
-  const num='([0-9]{1,4}(?:[.,][0-9]{1,3})?)';
+  const num=String.raw\`([0-9]{1,4}(?:[.,][0-9]{1,3})?)\`;
   const toNum=x=>{const n=parseFloat(String(x).replace(',','.'));return Number.isFinite(n)?n:null;};
   for(let i=0;i<lines.length;i++){
     const line=lines[i], low=line.toLowerCase();
     let m;
-    if(result.litres==null && (m=line.match(new RegExp(num+'\s*(?:litres?|liters?|l)\b','i')))) result.litres=toNum(m[1]);
+    if(result.litres==null && (m=line.match(new RegExp(String.raw\`${num}\\s*(?:litres?|liters?|l)\\b\`,'i')))) result.litres=toNum(m[1]);
     if(result.rate==null){
-      if((m=line.match(new RegExp(num+'\s*(?:c\s*\/?\s*l|cpl|cents?\s*(?:per|\/)\s*(?:litre|liter|l))\b','i')))) result.rate=toNum(m[1])/100;
-      else if((m=line.match(new RegExp('\$\s*'+num+'\s*(?:/\s*l|per\s*(?:litre|liter))','i')))) result.rate=toNum(m[1]);
+      if((m=line.match(new RegExp(String.raw\`${num}\\s*(?:c\\s*\\/?\\s*l|cpl|cents?\\s*(?:per|\\/)\\s*(?:litre|liter|l))\\b\`,'i')))) result.rate=toNum(m[1])/100;
+      else if((m=line.match(new RegExp(String.raw\`\\$\\s*${num}\\s*(?:/\\s*l|per\\s*(?:litre|liter))\`,'i')))) result.rate=toNum(m[1]);
     }
     if(result.amount==null && /(?:grand\s+total|total\s+(?:paid|due)|amount\s+paid|total)/i.test(low) && !/(?:litre|liter|\/l|cpl|unit price|price per)/i.test(low)){
       const vals=[...line.matchAll(/\$?\s*([0-9]{1,5}[.,][0-9]{2})\b/g)].map(x=>toNum(x[1]));
       if(vals.length)result.amount=vals[vals.length-1];
       else if(i+1<lines.length && /^\$?\s*[0-9]{1,5}[.,][0-9]{2}$/.test(lines[i+1]))result.amount=toNum(lines[i+1].replace('$',''));
     }
-    if(result.fuelType==null && /\b(diesel|unleaded|premium\s*95|premium\s*98|e10|ulp|pulp)\b/i.test(line)){
-      const f=line.match(/\b(diesel|unleaded|premium\s*95|premium\s*98|e10|pulp|ulp)\b/i);
+    if(result.fuelType==null){
+      const f=line.match(/\b(diesel|unleaded|premium\s*95|premium\s*98|e10|ulp|pulp)\b/i);
       if(f)result.fuelType=/diesel/i.test(f[1])?'Diesel':/98/.test(f[1])?'Premium 98':/95/.test(f[1])?'Premium 95':/e10/i.test(f[1])?'E10':'Unleaded';
     }
-    if(result.date==null && (m=line.match(/\b(\d{1,2})[\/-](\d{1,2})[\/-](20\d{2})\b/)))result.date=m[1].padStart(2,'0')+'/'+m[2].padStart(2,'0')+'/'+m[3];
+    if(result.date==null && (m=line.match(/\b(\d{1,2})[\/-](\d{1,2})[\/-](20\d{2})\b/))){
+      const day=Number(m[1]),month=Number(m[2]);
+      if(day>=1&&day<=31&&month>=1&&month<=12)result.date=m[1].padStart(2,'0')+'/'+m[2].padStart(2,'0')+'/'+m[3];
+    }
     if(result.time==null && (m=line.match(/\b(\d{1,2}):(\d{2})(?:\s*([AP]M))?\b/i))){
-      let h=Number(m[1]),ap=(m[3]||'').toUpperCase();
-      if(!ap)ap=h>=12?'PM':'AM'; h=h%12||12;
-      result.time=String(h).padStart(2,'0')+':'+m[2]+' '+ap;
+      let h=Number(m[1]),minute=Number(m[2]),ap=(m[3]||'').toUpperCase();
+      if(h<=23&&minute<=59){
+        if(!ap)ap=h>=12?'PM':'AM';
+        h=h%12||12;
+        result.time=String(h).padStart(2,'0')+':'+m[2]+' '+ap;
+      }
     }
   }
-  // Station name is usually near the top. Exclude transaction metadata.
   const candidate=lines.slice(0,7).find(l=>/[A-Za-z]{3,}/.test(l)&&!/(receipt|tax invoice|abn|gst|phone|thank you|fuel|transaction|terminal|merchant|date|time)/i.test(l));
   if(candidate)result.location=candidate.slice(0,55);
-  // Derive a missing value only when two independent values agree mathematically.
   if(result.amount!=null&&result.litres!=null&&result.litres>0&&result.rate==null){
     const derived=result.amount/result.litres;
     if(derived>=0.5&&derived<=5)result.rate=derived;
