@@ -107,18 +107,20 @@ const ExpenseBook = (() => {
     });
   }
   function extract(text) {
-    const lines = text.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-    const totalLines = lines.filter(x => /\b(grand\s*total|amount\s*(paid|due)|total\s*(paid|due)?|eftpos)\b/i.test(x) && !/sub\s*total|total\s*(litres|volume|saving)/i.test(x));
-    const amounts = s => [...s.matchAll(/\$?\s*(\d{1,6}[.,]\d{2})\b/g)].map(m => Number(m[1].replace(',','.')));
-    let total = null;
-    for (const line of totalLines) { const a = amounts(line); if (a.length) total = a[a.length-1]; }
-    const lm = text.match(/\b(\d{1,4}(?:[.,]\d{1,3})?)\s*(?:litres?|liters?|L)\b/i);
-    const rm = text.match(/(?:\$\s*(\d+[.,]\d{2,3})\s*\/\s*L\b|(?:price\s*\/\s*L|per\s*litre)\s*[:$ ]*(\d+[.,]\d{2,3}))/i);
-    const cents = text.match(/(\d{2,3}[.,]\d)\s*(?:c|¢)\s*\/\s*L\b/i);
-    const dm = text.match(/\b(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})\b/);
-    return {merchant:lines.find(x => /[a-z]{3}/i.test(x)) || '', total, litres:lm ? Number(lm[1].replace(',','.')) : null,
-      rate:rm ? Number((rm[1] || rm[2]).replace(',','.')) : cents ? Number(cents[1].replace(',','.')) / 100 : null,
-      date:dm ? dm[3]+'-'+dm[2].padStart(2,'0')+'-'+dm[1].padStart(2,'0') : null};
+    if (typeof window.parseReceiptText === 'function') {
+      const p = window.parseReceiptText(text);
+      return {
+        merchant:p.location || '',
+        total:p.amount,
+        litres:p.litres,
+        rate:p.rate,
+        date:p.date ? (() => {
+          const m=p.date.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+          return m ? m[3]+'-'+m[2]+'-'+m[1] : null;
+        })() : null
+      };
+    }
+    return {merchant:'',total:null,litres:null,rate:null,date:null};
   }
   async function scan(file) {
     if (!file || scanBusy) return;
