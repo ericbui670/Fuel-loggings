@@ -2,7 +2,7 @@
 // Bump CACHE_VERSION whenever index.html or these assets change, so
 // installed clients pick up the update (the app also surfaces an
 // "update available" toast tied to this via the SW lifecycle events).
-const CACHE_VERSION = 'v19-receipt-ocr-preprocess';
+const CACHE_VERSION = 'v20-offline-tesseract';
 const CACHE_NAME = 'fuellog-' + CACHE_VERSION;
 const SCOPE = '/Fuel-loggings/';
 
@@ -16,6 +16,17 @@ const PRECACHE_URLS = [
   SCOPE + 'live.js',
   SCOPE + 'icon-192.png',
   SCOPE + 'icon-512.png',
+  SCOPE + 'vendor/tesseract/tesseract.min.js',
+  SCOPE + 'vendor/tesseract/worker.min.js',
+  SCOPE + 'vendor/tesseract/core/tesseract-core.wasm.js',
+  SCOPE + 'vendor/tesseract/core/tesseract-core-simd.wasm.js',
+  SCOPE + 'vendor/tesseract/core/tesseract-core-lstm.wasm.js',
+  SCOPE + 'vendor/tesseract/core/tesseract-core-simd-lstm.wasm.js',
+  SCOPE + 'vendor/tesseract/core/tesseract-core.wasm',
+  SCOPE + 'vendor/tesseract/core/tesseract-core-simd.wasm',
+  SCOPE + 'vendor/tesseract/core/tesseract-core-lstm.wasm',
+  SCOPE + 'vendor/tesseract/core/tesseract-core-simd-lstm.wasm',
+  SCOPE + 'vendor/tesseract/lang/eng.traineddata.gz',
 ];
 
 self.addEventListener('install', event => {
