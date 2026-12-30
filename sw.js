@@ -2,7 +2,7 @@
 // Bump CACHE_VERSION whenever index.html or these assets change, so
 // installed clients pick up the update (the app also surfaces an
 // "update available" toast tied to this via the SW lifecycle events).
-const CACHE_VERSION = 'v17-ocr-regex-fix';
+const CACHE_VERSION = 'v18-receipt-ocr-repair';
 const CACHE_NAME = 'fuellog-' + CACHE_VERSION;
 const SCOPE = '/Fuel-loggings/';
 
