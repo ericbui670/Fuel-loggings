@@ -903,6 +903,28 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
 #routeMapWrap { width: 100%; height: 220px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border2); margin-top: 10px; display: none; background: var(--input-bg); }
 #routeMapWrap.show { display: block; }
 </style>
+<!-- One-time offline/PWA repair: clears only app caches and service-worker
+     registrations. It deliberately preserves localStorage and IndexedDB trip data. -->
+<script>
+(function () {
+  if (new URLSearchParams(location.search).get('repair') !== '1') return;
+  var cleanUrl = location.origin + location.pathname;
+  Promise.all([
+    ('serviceWorker' in navigator
+      ? navigator.serviceWorker.getRegistrations().then(function (regs) {
+          return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+        })
+      : Promise.resolve()),
+    ('caches' in window
+      ? caches.keys().then(function (keys) {
+          return Promise.all(keys.filter(function (key) {
+            return key.indexOf('fuellog-') === 0 || key.indexOf('workbox-') === 0;
+          }).map(function (key) { return caches.delete(key); }));
+        })
+      : Promise.resolve())
+  ]).finally(function () { location.replace(cleanUrl); });
+})();
+</script>
 <link rel="stylesheet" href="interface.css">
 </head>
 <body>
