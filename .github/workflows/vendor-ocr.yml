@@ -34,8 +34,9 @@ jobs:
           cp /tmp/tess-core/package/tesseract-core*.js vendor/tesseract/core/
           cp /tmp/tess-core/package/tesseract-core*.wasm vendor/tesseract/core/
           curl --fail --location --retry 3 \
-            https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata.gz \
-            --output vendor/tesseract/lang/eng.traineddata.gz
+            https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata \
+            --output /tmp/ocr/eng.traineddata
+          gzip -9 -c /tmp/ocr/eng.traineddata > vendor/tesseract/lang/eng.traineddata.gz
           test -s vendor/tesseract/tesseract.min.js
           test -s vendor/tesseract/worker.min.js
           test -s vendor/tesseract/core/tesseract-core-simd-lstm.wasm.js
