@@ -97,14 +97,13 @@ const ExpenseBook = (() => {
     const b = read(); b.items = b.items.filter(x => x.id !== editing); write(b);
     currentSummary = null; close(); render(); renderBudgetBar(); showToast('Expense deleted');
   }
-  function loadOCR() {
-    if (window.Tesseract) return Promise.resolve(window.Tesseract);
-    return new Promise((resolve,reject) => {
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-      s.onload = () => resolve(window.Tesseract); s.onerror = () => reject(new Error('Scanner could not load. Check your connection.'));
-      document.head.appendChild(s);
-    });
+  async function loadOCR() {
+    if (window.Tesseract) return window.Tesseract;
+    if (typeof window.loadTesseract === 'function') {
+      await window.loadTesseract();
+      if (window.Tesseract) return window.Tesseract;
+    }
+    throw new Error('Receipt reader is unavailable. Connect to the internet and retry.');
   }
   function extract(text) {
     if (typeof window.parseReceiptText === 'function') {
