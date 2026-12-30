@@ -45,7 +45,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add vendor/tesseract
+          sed -i "s/v20-offline-tesseract/v21-offline-tesseract-assets/" sw.js
+          git add vendor/tesseract sw.js
           if git diff --cached --quiet; then
             echo "OCR assets are already up to date."
           else
