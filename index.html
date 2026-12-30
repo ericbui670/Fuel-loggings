@@ -903,28 +903,6 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
 #routeMapWrap { width: 100%; height: 220px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border2); margin-top: 10px; display: none; background: var(--input-bg); }
 #routeMapWrap.show { display: block; }
 </style>
-<!-- One-time offline/PWA repair: clears only app caches and service-worker
-     registrations. It deliberately preserves localStorage and IndexedDB trip data. -->
-<script>
-(function () {
-  if (new URLSearchParams(location.search).get('repair') !== '1') return;
-  var cleanUrl = location.origin + location.pathname;
-  Promise.all([
-    ('serviceWorker' in navigator
-      ? navigator.serviceWorker.getRegistrations().then(function (regs) {
-          return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
-        })
-      : Promise.resolve()),
-    ('caches' in window
-      ? caches.keys().then(function (keys) {
-          return Promise.all(keys.filter(function (key) {
-            return key.indexOf('fuellog-') === 0 || key.indexOf('workbox-') === 0;
-          }).map(function (key) { return caches.delete(key); }));
-        })
-      : Promise.resolve())
-  ]).finally(function () { location.replace(cleanUrl); });
-})();
-</script>
 <link rel="stylesheet" href="interface.css">
 </head>
 <body>
@@ -933,24 +911,6 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
   <div class="boot-spinner" aria-hidden="true"></div>
   <div class="boot-loader-text">LOADING YOUR TRIPS…</div>
 </div>
-
-<!-- Independent startup watchdog: even if an async storage request stalls,
-     the PWA must never leave the user behind an endless loading overlay. -->
-<script>
-(function () {
-  setTimeout(function () {
-    var loader = document.getElementById('bootLoader');
-    if (!loader || !document.body.contains(loader)) return;
-    console.error('Fuel Log startup watchdog: initialization exceeded 15 seconds.');
-    loader.innerHTML =
-      '<div style="max-width:300px;padding:24px;text-align:center;color:var(--text)">' +
-      '<div style="font-size:15px;font-weight:700;margin-bottom:10px">Fuel Log is taking too long to start</div>' +
-      '<div style="font-size:13px;color:var(--text-dim);line-height:1.5;margin-bottom:18px">Your saved trips have not been cleared. Reload the app to try again.</div>' +
-      '<button type="button" onclick="window.location.reload()" style="border:0;border-radius:10px;padding:12px 20px;background:var(--accent);color:var(--btn-text);font-weight:700">RELOAD FUEL LOG</button>' +
-      '</div>';
-  }, 15000);
-})();
-</script>
 
 <!-- Confirm modal — replaces window.confirm(), which can hang inside an
      installed iOS home-screen PWA (no browser chrome to render it in). -->
@@ -1762,15 +1722,14 @@ function openIdb() {
   return new Promise((resolve) => {
     if (!('indexedDB' in window)) { resolve(null); return; }
     let settled = false;
+    let timer = null;
     const finish = db => {
       if (settled) { if (db) db.close(); return; }
       settled = true;
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       resolve(db);
     };
-    // Safari/iOS can leave an IndexedDB open request pending (for example
-    // while another app tab holds an old connection). Never block app boot.
-    const timer = setTimeout(() => finish(null), 5000);
+    timer = setTimeout(() => finish(null), 4000);
     try {
       const req = indexedDB.open(IDB_NAME, 1);
       req.onupgradeneeded = () => {
@@ -1791,23 +1750,21 @@ function idbGetAll() {
   return new Promise((resolve) => {
     if (!idbHandle) { resolve({ keys: [], vals: [] }); return; }
     let settled = false;
+    let timer = null;
     const finish = result => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       resolve(result);
     };
-    // A stalled IndexedDB transaction must not leave the boot screen up forever.
-    const timer = setTimeout(() => finish({ keys: [], vals: [] }), 5000);
+    timer = setTimeout(() => finish({ keys: [], vals: [] }), 4000);
     try {
       const tx = idbHandle.transaction(IDB_STORE, 'readonly');
       const store = tx.objectStore(IDB_STORE);
       const keysReq = store.getAllKeys();
       const valsReq = store.getAll();
       let keys = null, vals = null;
-      const maybeResolve = () => {
-        if (keys !== null && vals !== null) finish({ keys, vals });
-      };
+      const maybeResolve = () => { if (keys !== null && vals !== null) finish({ keys, vals }); };
       keysReq.onsuccess = () => { keys = keysReq.result; maybeResolve(); };
       valsReq.onsuccess = () => { vals = valsReq.result; maybeResolve(); };
       keysReq.onerror = valsReq.onerror = () => finish({ keys: [], vals: [] });
