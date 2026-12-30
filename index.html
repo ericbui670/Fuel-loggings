@@ -912,6 +912,24 @@ canvas.eff-chart, canvas.price-chart { cursor: pointer; }
   <div class="boot-loader-text">LOADING YOUR TRIPS…</div>
 </div>
 
+<!-- Independent startup watchdog: even if an async storage request stalls,
+     the PWA must never leave the user behind an endless loading overlay. -->
+<script>
+(function () {
+  setTimeout(function () {
+    var loader = document.getElementById('bootLoader');
+    if (!loader || !document.body.contains(loader)) return;
+    console.error('Fuel Log startup watchdog: initialization exceeded 15 seconds.');
+    loader.innerHTML =
+      '<div style="max-width:300px;padding:24px;text-align:center;color:var(--text)">' +
+      '<div style="font-size:15px;font-weight:700;margin-bottom:10px">Fuel Log is taking too long to start</div>' +
+      '<div style="font-size:13px;color:var(--text-dim);line-height:1.5;margin-bottom:18px">Your saved trips have not been cleared. Reload the app to try again.</div>' +
+      '<button type="button" onclick="window.location.reload()" style="border:0;border-radius:10px;padding:12px 20px;background:var(--accent);color:var(--btn-text);font-weight:700">RELOAD FUEL LOG</button>' +
+      '</div>';
+  }, 15000);
+})();
+</script>
+
 <!-- Confirm modal — replaces window.confirm(), which can hang inside an
      installed iOS home-screen PWA (no browser chrome to render it in). -->
 <div class="confirm-modal-overlay" id="confirmModalOverlay">
