@@ -1,0 +1,53 @@
+name: Vendor offline receipt OCR assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/vendor-ocr.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vendor-ocr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download pinned Tesseract packages
+        run: |
+          mkdir -p /tmp/ocr /tmp/tess-js /tmp/tess-core vendor/tesseract/core vendor/tesseract/lang
+          cd /tmp/tess-js
+          npm pack tesseract.js@5.1.1
+          tar -xzf tesseract.js-5.1.1.tgz
+          cd /tmp/tess-core
+          npm pack tesseract.js-core@5.1.1
+          tar -xzf tesseract.js-core-5.1.1.tgz
+          cd "$GITHUB_WORKSPACE"
+          cp /tmp/tess-js/package/dist/tesseract.min.js vendor/tesseract/
+          cp /tmp/tess-js/package/dist/worker.min.js vendor/tesseract/
+          cp /tmp/tess-core/package/tesseract-core*.js vendor/tesseract/core/
+          cp /tmp/tess-core/package/tesseract-core*.wasm vendor/tesseract/core/
+          curl --fail --location --retry 3 \
+            https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata.gz \
+            --output vendor/tesseract/lang/eng.traineddata.gz
+          test -s vendor/tesseract/tesseract.min.js
+          test -s vendor/tesseract/worker.min.js
+          test -s vendor/tesseract/core/tesseract-core-simd-lstm.wasm.js
+          test -s vendor/tesseract/lang/eng.traineddata.gz
+      - name: Commit vendored OCR assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vendor/tesseract
+          if git diff --cached --quiet; then
+            echo "OCR assets are already up to date."
+          else
+            git commit -m "Vendor Tesseract OCR assets for offline use"
+            git push origin HEAD:main
+          fi
